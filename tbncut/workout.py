@@ -2,12 +2,14 @@
 
 1. Motion: how much each clip moves, 5 times a second (frame differences, cv2).
 2. Gemma looks at frame sheets: action score per frame + the exercise name per clip.
-3. Music: a track in the folder (or music/), else a free generated beat. Beats found with numpy.
+3. Rhythm: cuts land on a steady count (workout.bpm). No music: every cut
+   gets a whoosh from earshot's bank instead. A music track is used only when the template sets workout.music = true.
 4. Pick: the best-moving, best-looking windows; every cut lands on a beat, one exercise at a time.
 5. Render: ffmpeg cuts + music, Remotion adds exercise labels, a progress bar and the TBN look.
 """
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -154,7 +156,8 @@ def find_music(folder: Path) -> Path | None:
             for p in sorted(d.iterdir()):
                 if p.suffix.lower() in MUSIC_EXT and not p.name.startswith("."):
                     return p
-    return None
+    house = Path(__file__).resolve().parent.parent / "music" / "afro-trailer.m4a"
+    return house if house.exists() else None
 
 
 def make_beat(out: Path, seconds: float, bpm: int = 124) -> Path:
@@ -195,6 +198,52 @@ def make_beat(out: Path, seconds: float, bpm: int = 124) -> Path:
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", str(raw),
                     "-af", "afade=t=out:st=%.2f:d=1.5" % max(0, seconds - 1.0), "-t", f"{seconds + 0.5:.2f}", str(out)], check=True)
     raw.unlink(missing_ok=True)
+    return out
+
+
+def cut_sounds(chosen: list[dict], work: Path) -> Path | None:
+    """The sound of the edit without music: a short whoosh from earshot's bank on every cut (a long one into each
+    slow-mo replay), its loudest moment on the cut. The same edit gets the same sounds; picks rotate so they vary."""
+    from . import soundbank
+    try:
+        bank = soundbank._earshot("sfx", "list")["sounds"]
+    except (RuntimeError, SystemExit, ValueError) as e:
+        print(f"sound: bank not available, no cut sounds ({e})")
+        return None
+    peak_at = {x["id"]: x["peak_s"] for x in bank}
+    short = sorted(x["id"] for x in bank if "whoosh.short" in x["kinds"] and x["dur_s"] <= 1.2)
+    long_ = sorted(x["id"] for x in bank if "whoosh.long" in x["kinds"] and x["dur_s"] <= 1.6)
+    t, cuts = 0.0, []
+    for p in chosen:
+        if t > 0:
+            cuts.append((t, p.get("replay", False)))
+        t += (p["ce"] - p["cs"]) / p.get("speed", 1.0)
+    ins, chains = [], []
+    for i, (at, replay) in enumerate(cuts):
+        pool = long_ if replay and long_ else short
+        take = None
+        for k in range(len(pool)):  # skip a take that fails its audit
+            sound = pool[(i + k) % len(pool)]
+            take = soundbank._take(sound, -26.0)  # whooshes sit well under the room sound
+            if take:
+                break
+        if not take:
+            continue
+        start = max(0.0, at - peak_at.get(sound, 0.1))
+        ins += ["-i", str(take)]
+        chains.append(f"[{len(chains)}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={int(start * 1000)}:all=1[c{len(chains)}]")
+    # No noise "room tone" under it: it reads as hiss. Never add code-made noise beds.
+    if not chains:
+        return None
+    out = work / "cut-sounds.wav"
+    labels = "".join(f"[c{i}]" for i in range(len(chains)))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex",
+                    ";".join(chains) + f";{labels}amix=inputs={len(chains)}:normalize=0,"
+                    # effects alone are sharp peaks over a quiet floor: tame the peaks so the edit can reach -14 LUFS
+                    f"acompressor=threshold=0.08:ratio=6:attack=3:release=150:makeup=2,alimiter=limit=0.7,"
+                    f"apad=whole_dur={t + 0.5:.2f}[m]",
+                    "-map", "[m]", "-t", f"{t + 0.5:.2f}", str(out)], check=True)
+    print(f"sound: {len(chains)} cut whoosh(es) from the bank, no music")
     return out
 
 
@@ -360,43 +409,42 @@ def run(videos: list[Path], folder: Path, tpl: dict, out_dir: Path, log) -> Path
             log(f"focus: no clip showed {tpl['focus']}, using all of them")
     if not clips:
         raise RuntimeError("no usable gym clips (all too short)")
-    music = find_music(folder)
     seconds = w.get("seconds", 30)
+    music = find_music(folder) if w.get("music") else None  # sound effects only unless asked
     if music:
         log(f"music: {music.name}")
+        bt = beats(music, work / "beats.json")
     else:
-        music = make_beat(work / "tbn-beat.wav", seconds + 4, w.get("bpm", 124))
-        log("music: no track in the folder, using a generated TBN beat (free)")
-    bt = beats(music, work / "beats.json")
-    log(f"music: {bt['bpm']} bpm, cuts every {w.get('beats_per_cut', 4)} beats")
+        bpm = w.get("bpm", 124)
+        bt = {"bpm": bpm, "beats": [round(k * 60 / bpm, 3) for k in range(int((seconds + 4) * bpm / 60))]}
+    log(f"rhythm: {bt['bpm']} bpm, cuts every {w.get('beats_per_cut', 4)} beats" + ("" if music else ", no music, effects on every cut"))
     chosen = pick(clips, bt["beats"], tpl)
     if not chosen:
         raise RuntimeError("no moments with enough movement")
     for p in chosen:  # lean in on the action in every cut
         p["focus"] = action_box(videos[p["src"]], p["cs"], p["ce"])
-    if w.get("replays", True):
-        # Coach-Fixes style: the best cut of each exercise plays again at half speed
-        best = {}
-        for i, p in enumerate(chosen):
-            if p["exercise"] and (p["exercise"] not in best or p["score"] > chosen[best[p["exercise"]]]["score"]):
-                best[p["exercise"]] = i
-        for i in sorted(best.values(), reverse=True)[:3]:
-            chosen.insert(i + 1, {**chosen[i], "speed": 0.5, "replay": True, "reps": []})
+    # No slow motion, ever. The half-speed
+    # replay of each exercise's best cut is removed on purpose; do not bring it back, whatever a template says.
+    chosen = [p for p in chosen if not p.get("replay") and p.get("speed", 1.0) == 1.0]
     total = sum((p["ce"] - p["cs"]) / p.get("speed", 1.0) for p in chosen)
     log(f"workout: {len(chosen)} cuts, {total:.1f}s, exercises: {', '.join(dict.fromkeys(p['exercise'] for p in chosen))}")
     # Cut and crop (no captions), then lay the music under it, starting on the first beat.
     silent_cut = edit.render(videos, chosen, {**tpl, "captions": {"on": False}}, work, work / "cut_raw.mp4")
     first = bt["beats"][0] if bt["beats"] else 0
     cut = work / "cut.mp4"
-    keep_room = w.get("room_sound", 0.12)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(silent_cut), "-ss", f"{first:.3f}", "-i", str(music),
-                    "-filter_complex", f"[0:a]volume={keep_room}[r];[1:a]volume=0.9,atrim=0:{total:.3f}[m];[r][m]amix=inputs=2:normalize=0:duration=first,"
-                    f"afade=t=out:st={max(0, total - 1.2):.2f}:d=1.2,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
-                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(cut)], check=True)
+    keep_room = w.get("room_sound", 0.6)  # the real gym sound carries the edit; whooshes only mark the cuts
+    under = music if music else cut_sounds(chosen, work)
+    if under:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(silent_cut), *(["-ss", f"{first:.3f}"] if music else []), "-i", str(under),
+                        "-filter_complex", f"[0:a]volume={keep_room}[r];[1:a]volume=0.9,atrim=0:{total:.3f}[m];[r][m]amix=inputs=2:normalize=0:duration=first,"
+                        f"afade=t=out:st={max(0, total - 1.2):.2f}:d=1.2,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
+                        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(cut)], check=True)
+    else:
+        shutil.copyfile(silent_cut, cut)
     # Exercise labels as graphics: one when each new exercise starts.
     beats_out, t, last, count = [], 0.0, None, 0
     for p in chosen:
-        if p["exercise"] != last:
+        if p["exercise"] != last and w.get("labels", True):  # off when Gemma's exercise names can't be trusted
             beats_out.append({"type": "keyword", "s": round(t + 0.1, 2), "e": round(t + 2.2, 2), "text": p["exercise"], "icon": "Dumbbell"})
             last, count = p["exercise"], 0
         if p.get("replay"):
@@ -412,7 +460,7 @@ def run(videos: list[Path], folder: Path, tpl: dict, out_dir: Path, log) -> Path
     motion.render_workout(cut, chosen, beats_out, tpl, work, final)
     (work / "edit.json").write_text(json.dumps({
         "videos": [str(v) for v in videos], "template": tpl["name"], "output": str(final), "seconds": round(total, 1),
-        "source_seconds": round(sum(c["dur"] for c in clips), 1), "music": str(music), "bpm": bt["bpm"],
+        "source_seconds": round(sum(c["dur"] for c in clips), 1), "music": str(music or ""), "bpm": bt["bpm"],
         "kept": [{"clip": videos[p["src"]].name, "t": f"{p['cs']:.1f}-{p['ce']:.1f}", "score": p["score"], "text": p["exercise"]} for p in chosen],
         "dropped": [], "topic": "workout"}, indent=2))
     log(f"done -> {final.name}")

@@ -14,7 +14,7 @@
     "font": "arial-black",
     "size": 92,
     "color": "#FFFFFF",
-    "highlight": "#EA6113",
+    "highlight": "#8DECB4",
     "outline": 7,
     "outline_color": "#000000",
     "uppercase": true,
@@ -22,8 +22,8 @@
   },
   "renderer": "remotion",
   "style": {
-    "accent": "#EA6113",
-    "ink": "#0B0B0B",
+    "accent": "#41B06E",
+    "ink": "#141E46",
     "font": "Poppins",
     "captionSize": 70,
     "captionY": 0.76,
@@ -33,6 +33,7 @@
     "graphicsAt": "top",
     "captionMode": "move",
     "sfx": true,
+    "music": "",
     "transition": "punch"
   },
   "motion": {

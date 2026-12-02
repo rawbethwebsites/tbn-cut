@@ -4,6 +4,7 @@ import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentF
 import { fontFamily } from "./fonts";
 import { Burst, DrawIcon, ProgressRing, Rings } from "./Motion";
 import { Beat, Style } from "./types";
+import { DrawBeat, DrawView } from "./Drawings";
 
 /** Where card graphics sit: top (default) or bottom, per template. */
 const slot = (style: Style, pad: number): React.CSSProperties =>
@@ -417,5 +418,7 @@ export const BeatView: React.FC<{ beat: Beat; style: Style; dur: number }> = ({ 
       return <Reps at={beat.at} start={beat.start} style={style} />;
     case "screen":
       return <Screen src={beat.src} label={beat.text} style={style} dur={dur} />;
+    case "draw":
+      return <DrawView beat={beat as DrawBeat} style={style} dur={dur} />;
   }
 };

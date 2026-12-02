@@ -251,7 +251,7 @@ def render(video, chosen: list[dict], tpl: dict, work: Path, out: Path) -> Path:
         if f:
             zx = int(min(max(f["x"] * geo[k]["w"] - zw / 2, cx), cx + cw - zw))
             zy = int(min(max(f["y"] * geo[k]["h"] - zh / 2, cy), cy + ch - zh))
-        sp = p.get("speed", 1.0)  # 0.5 = slow-motion replay (video only; audio becomes silence)
+        sp = 1.0  # no slow motion ever; any "speed" on a part is ignored
         parts.append(f"[{k}:v]trim={p['cs']:.3f}:{p['ce']:.3f},setpts=(PTS-STARTPTS)/{sp},"
                      f"crop={zw}:{zh}:{zx}:{zy},scale={W}:{H},setsar=1,fps=30[v{i}];"
                      + (f"[{k}:a]atrim={p['cs']:.3f}:{p['ce']:.3f},asetpts=PTS-STARTPTS,"

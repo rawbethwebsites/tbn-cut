@@ -2,7 +2,7 @@
   "kit": 1,
   "name": "tbn-cut",
   "sr": 48000,
-  "note": "TBN Cut's four graphic-entrance sounds, taken from earshot's crisp preset (energetic product films). Roles use earshot's shared vocabulary; tbncut/sfx.py writes each one to the file name motion/src/Composition.tsx plays: tick -> tick.wav (list items), pop -> pop.wav (keyword / stat / quote / list), hit -> impact.wav (hook), whoosh.short -> whoosh.wav (versus / cutaway / broll / screen). level_db is baked into the WAV by `python -m tbncut.sfx build`, so the Remotion volumes stay as they are.",
+  "note": "TBN Cut's graphic and cut sounds, taken from earshot's crisp preset (energetic product films). Roles use earshot's shared vocabulary; tbncut/sfx.py writes each one to the file name motion/src/Composition.tsx plays: tick -> tick.wav (list items), pop -> pop.wav (keyword / stat / quote / list), hit -> impact.wav (hook), whoosh.short -> whoosh.wav (versus / cutaway / broll / screen). level_db is baked into the WAV by `python -m tbncut.sfx build`, so the Remotion volumes stay as they are. bell -> chime.wav (stat / quote / ticks), land -> thud.wav (cuts), sting -> sting.wav (end).",
   "roles": {
     "tick": {
       "sound": "pro_hover_tick/soft",
@@ -31,6 +31,24 @@
         "apex": 0.22
       },
       "note": "tight fast air for a cutaway or B-roll push"
+    },
+    "bell": {
+      "sound": "mallet/glock",
+      "align": "onset",
+      "level_db": -8.0,
+      "note": "a bright confirm for numbers, quotes and ticked items"
+    },
+    "land": {
+      "sound": "cut_hit/punch",
+      "align": "onset",
+      "level_db": -14.0,
+      "note": "a low, quiet thud under each punch cut"
+    },
+    "sting": {
+      "sound": "logo_sting/soft_bloom",
+      "align": "onset",
+      "level_db": -8.0,
+      "note": "closes a talking edit"
     }
   }
 }

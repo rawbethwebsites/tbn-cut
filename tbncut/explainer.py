@@ -147,7 +147,8 @@ def validate(raw: list[dict], us: list[dict], tpl: dict) -> list[dict]:
         a, z = max(a, nxt), min(max(a, z), n - 1)
         if a > z or a >= n:
             continue
-        kind = sc.get("kind") if sc.get("kind") in KINDS else "statement"
+        # "clip" (footage shown clean, captions only) comes from hand-written plans, never from the model
+        kind = sc.get("kind") if sc.get("kind") in KINDS + ["clip"] else "statement"
         words = [w for u in us[a:z + 1] for w in u["words"]]
         said = " ".join(w["w"] for w in words).lower()
         out = {"kind": kind, "s": us[a]["s"], "e": us[z]["e"], "theme": "cream" if sc.get("theme") == "cream" else "dark",
@@ -200,7 +201,7 @@ def validate(raw: list[dict], us: list[dict], tpl: dict) -> list[dict]:
     kws = KEYWORDS.get("value") or []
     split = []
     for sc in scenes:
-        if sc["e"] - sc["s"] <= max_scene or sc["kind"] in ("hook",):
+        if sc["e"] - sc["s"] <= max_scene or sc["kind"] in ("hook", "clip"):
             split.append(sc)
             continue
         idx = [i for i, u in enumerate(us) if u["s"] >= sc["s"] - 0.01 and u["e"] <= sc["e"] + 0.01]
@@ -225,7 +226,7 @@ def validate(raw: list[dict], us: list[dict], tpl: dict) -> list[dict]:
     for x, y in zip(scenes, scenes[1:]):
         x["e"] = y["s"]
     scenes[0]["s"] = 0.0
-    if scenes[0]["kind"] != "hook":
+    if scenes[0]["kind"] not in ("hook", "clip"):
         scenes[0]["kind"] = "hook"
     if len(scenes) > 1 and scenes[-1]["kind"] != "end":
         scenes[-1]["kind"] = "end"

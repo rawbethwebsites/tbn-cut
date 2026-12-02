@@ -137,7 +137,7 @@ def edit_clips(videos: list[Path], tpl: dict, out_dir: Path, work: Path, final_p
         title = choice.get("title") or hook or choice.get("topic", "")
         clean = work / "cut.mp4" if (work / "cut.mp4").exists() else final
         if title:
-            thumbnail.make_cover(clean, title, final.with_suffix(".jpg"), tpl.get("style", {}).get("accent", "#EA6113"))
+            thumbnail.make_cover(clean, title, final.with_suffix(".jpg"), tpl.get("style", {}).get("accent", "#41B06E"))
     except Exception as e:
         log(f"cover: skipped ({e})")
     log(f"done -> {final.name}")

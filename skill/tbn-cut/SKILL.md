@@ -29,3 +29,7 @@ Run `python -m tbncut.run --help` for every option. Finished videos land in `$AP
 - Ollama must be running (open the Ollama app). The first edit is slow while models load.
 - Script-to-video needs a local voice server on :3900 and AI pictures need one on :7860; both are skipped when absent.
 - Fix caption text after a render from the dashboard's "Fix text" button (re-renders only the graphics layer).
+
+## Sound
+
+Each graphic picks its own sound from the Earshot bank. Every finished video gets a sound check beside it: read `<video>.sound.json` and fix a `fail` before handing the video over. An Openverse bed comes with `<video>.credits.md`, and that credit line must go in the caption.

@@ -9,10 +9,12 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import gemma
+from . import gemma, soundbank
 
 MOTION = Path(__file__).resolve().parent.parent / "motion"
 # Our own download of Remotion's browser came down incomplete (no ICU data); the cooked editor's works.
+# Remotion writes full-range yuvj420p; the house check wants yuv420p (tv range).
+FINISH_VIDEO = ["-vf", "scale=in_range=full:out_range=tv,format=yuv420p", "-color_range", "tv", "-c:v", "libx264", "-crf", "18", "-preset", "medium"]
 BROWSER = Path.home() / ".ai-video-editor/remotion/node_modules/.remotion/chrome-headless-shell/mac-arm64/chrome-headless-shell-mac-arm64/chrome-headless-shell"
 
 # Lucide icons Gemma may pick (all checked to exist in lucide-react 0.468).
@@ -298,6 +300,8 @@ def render(cut: Path, chosen: list[dict], tpl: dict, work: Path, out: Path, brol
     total = sum(p["ce"] - p["cs"] for p in chosen)
     beats = broll.place_screens(beats, words, screens or [], work)
     beats = broll.place(beats, total, broll_pieces or [], tpl)
+    if tpl.get("style", {}).get("sfx", True):
+        beats = soundbank.assign(beats, work)
     # Line spans as word index ranges, so the dashboard can show and edit text line by line.
     spans, k = [], 0
     for p in chosen:
@@ -322,6 +326,8 @@ def render_workout(cut: Path, chosen: list[dict], beats: list[dict], tpl: dict, 
     for p in chosen[:-1]:
         acc += (p["ce"] - p["cs"]) / p.get("speed", 1.0)
         bounds.append(round(acc, 3))
+    if tpl.get("style", {}).get("sfx", True):
+        beats = soundbank.assign(beats, work)
     props = {"video": "", "fps": 30, "durationInFrames": int(round(total * 30)), "cuts": bounds,
              "words": [], "beats": beats, "lines": [], "style": {**DEFAULT_STYLE, **tpl.get("style", {})}, "face": None}
     (work / "props.json").write_text(json.dumps(props))
@@ -339,7 +345,18 @@ def _music(tpl: dict, cut: Path, work: Path) -> str:
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(cut)],
                                    capture_output=True, text=True).stdout or 60)
         return str(make_beat(work / "bed.wav", dur + 2, 96))
-    return m if Path(m).exists() else ""
+    if m.startswith("openverse:"):
+        got = soundbank.bed(m.split(":", 1)[1].strip(), soundbank.BEDS)
+        if not got:
+            return ""
+        shutil.copyfile(got[1], work / "bed-credits.md")
+        return str(got[0])
+    path = (MOTION.parent / m) if not Path(m).is_absolute() else Path(m)
+    return str(path) if path.exists() else ""
+
+
+# loudnorm alone let peaks through at about +1 dBTP on music-heavy edits; the limiter holds them under the AAC encode.
+MASTER = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.72:level=disabled"
 
 
 def render_props(work: Path) -> Path:
@@ -365,6 +382,9 @@ def render_props(work: Path) -> Path:
             name = Path(b["src"]).name
             subprocess.run(["cp", "-c", str(work / name), str(pub / name)], check=True)
             b["src"] = f"jobs/{job}/{name}"
+        if b.get("sfx") and not b["sfx"].startswith("jobs/"):
+            subprocess.run(["cp", "-c", str(work / b["sfx"]), str(pub / b["sfx"])], check=True)
+            b["sfx"] = f"jobs/{job}/{b['sfx']}"
     tmp = work / "props.render.json"
     tmp.write_text(json.dumps(props))
     try:
@@ -381,14 +401,17 @@ def render_props(work: Path) -> Path:
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(out), "-stream_loop", "-1", "-i", str(music), "-filter_complex",
                "[1:a]volume=0.35,aformat=channel_layouts=stereo[m];[0:a]asplit=2[v][sc];"
                "[m][sc]sidechaincompress=threshold=0.04:ratio=10:attack=20:release=400[md];"
-               "[v][md]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
-               "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp_out)]
+               "[v][md]amix=inputs=2:normalize=0:duration=first," + MASTER + "[a]",
+               "-map", "0:v", "-map", "[a]", *FINISH_VIDEO, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp_out)]
     else:
-        cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(out), "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+        cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(out), *FINISH_VIDEO, "-af", MASTER,
                "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp_out)]
     r = subprocess.run(cmd)
     if r.returncode == 0:
         tmp_out.replace(out)
+    if (work / "bed-credits.md").exists():  # the CC credit line has to ship with the video
+        shutil.copyfile(work / "bed-credits.md", out.with_suffix(".credits.md"))
+    soundbank.report(out)
     return out
 
 
@@ -447,7 +470,7 @@ def apply_text(work: Path, lines: list[str] | None, beats: list[dict] | None, st
     (work / "props.json").write_text(json.dumps(props))
 
 
-DEFAULT_STYLE = {"accent": "#EA6113", "ink": "#0B0B0B", "font": "Poppins", "captionSize": 70,
+DEFAULT_STYLE = {"accent": "#41B06E", "ink": "#141E46", "font": "Poppins", "captionSize": 70,
                  "captionY": 0.76, "maxWords": 4, "progressBar": True, "uppercase": True}
 
 

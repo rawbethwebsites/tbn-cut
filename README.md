@@ -42,6 +42,17 @@ python -m tbncut.sfx listen "<finished short.mp4>"   # events, sync to the cuts,
 `motion/public/sfx/PACK.json` records what was rendered, measured and checked. Change a sound by editing
 the kit and running `build` again.
 
+Every graphic now gets its own sound from earshot's full bank (`tbncut/soundbank.py`). The same edit always gets the
+same sounds, nothing repeats until a type runs out, and a take that fails its audit is skipped. Without earshot, edits
+fall back to the fixed pack.
+
+An Openverse bed: set `"music": "openverse:calm piano"` under a template's `style`. Only commercial-use, edits-allowed
+licences are used, and `<video>.credits.md` lands beside the video: its credit line must go out with the post. If
+Openverse is down the edit goes out with no bed and says so.
+
+Every render gets a sound check, saved as `<video>.sound.json`: pass, fail or not checked, with what earshot heard.
+A fail flags the video and never deletes it. Run it by hand with `python -m tbncut.soundbank report <video>`.
+
 For a client film that needs **real recorded** sound — foley, ambience, a licensed music edit, mastering,
 credits — use the `real-sound` agent skill (installed in `~/.claude/skills/real-sound`), which sources from
 Freesound / Mixkit with licence checks and mixes to picture. earshot is how any of it gets verified: never

@@ -28,10 +28,11 @@ EARSHOT = Path(os.environ.get("EARSHOT", Path.home() / "Documents/PROJECTS/earsh
 # Hermes' PYTHONPATH hijacks the venv (numpy imports fail), so every call clears it.
 ENV = {**os.environ, "PYTHONPATH": ""}
 # earshot's shared role names -> the file names Composition.tsx plays.
-FILES = {"tick": "tick", "pop": "pop", "hit": "impact", "whoosh.short": "whoosh"}
+FILES = {"tick": "tick", "pop": "pop", "hit": "impact", "whoosh.short": "whoosh", "bell": "chime", "land": "thud", "sting": "sting"}
 # What each sound is meant to be, for `earshot match` in `check --listen`.
 MEANS = {"tick": "a soft quiet UI tick", "pop": "a short rounded UI pop",
-         "impact": "a short deep impact hit", "whoosh": "a fast crisp air whoosh"}
+         "impact": "a short deep impact hit", "whoosh": "a fast crisp air whoosh", "chime": "a short bright mallet chime",
+         "thud": "a short low thud", "sting": "a soft logo sting"}
 
 
 def earshot_py() -> Path:

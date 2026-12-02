@@ -1,6 +1,6 @@
 """Cover image for a finished short: the sharpest, best-lit frame (a face if there is one) + the title.
 
-    python -m tbncut.thumbnail <video> "<title>" <out.jpg> [--accent #EA6113]
+    python -m tbncut.thumbnail <video> "<title>" <out.jpg> [--accent #41B06E]
 """
 import argparse
 from pathlib import Path
@@ -38,7 +38,7 @@ def best_frame(video: Path, samples: int = 24) -> np.ndarray:
     return best
 
 
-def make_cover(video: Path, title: str, out: Path, accent: str = "#EA6113") -> Path:
+def make_cover(video: Path, title: str, out: Path, accent: str = "#41B06E") -> Path:
     f = best_frame(video)
     img = Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)).convert("RGB")
     s = max(W / img.width, H / img.height)
@@ -89,6 +89,6 @@ if __name__ == "__main__":
     ap.add_argument("video")
     ap.add_argument("title")
     ap.add_argument("out")
-    ap.add_argument("--accent", default="#EA6113")
+    ap.add_argument("--accent", default="#41B06E")
     a = ap.parse_args()
     print(make_cover(Path(a.video), a.title, Path(a.out), a.accent))

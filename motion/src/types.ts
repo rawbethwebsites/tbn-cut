@@ -1,6 +1,6 @@
-export type Word = { w: string; s: number; e: number };
+export type Word = { w: string; s: number; e: number; br?: boolean; y?: number };
 
-export type Beat =
+export type Beat = { sfx?: string } & (
   | { type: "hook"; s: number; e: number; text: string }
   | { type: "keyword"; s: number; e: number; text: string; icon?: string }
   | { type: "list"; s: number; e: number; text: string; items: string[]; at?: number[] }
@@ -11,7 +11,8 @@ export type Beat =
   | { type: "broll"; s: number; e: number; text: string; src: string }
   | { type: "screen"; s: number; e: number; text: string; src: string }
   | { type: "reps"; s: number; e: number; text: string; at: number[]; start: number }
-  | { type: "replay"; s: number; e: number; text: string };
+  | { type: "replay"; s: number; e: number; text: string }
+  | { type: "draw"; s: number; e: number; text: string; kind: string; sub?: string; items?: string[]; at?: number[]; n?: number; place?: "top" | "mid" });
 
 export type Style = {
   accent: string;
@@ -27,7 +28,7 @@ export type Style = {
   transition?: "punch" | "whip" | "none"; // effect on every cut // a pop / whoosh / impact on each graphic (default on)
   graphicsAt?: "top" | "bottom" | "panel";
   layout?: "full" | "editorial"; // editorial = face in a card on a cream page, graphics in a numbered panel // where card graphics sit; captions take the other side
-  captionMode?: "move" | "fixed"; // move = TBN house (jumps around the face), fixed = one spot
+  captionMode?: "move" | "fixed" | "clean"; // move = TBN house (jumps around the face), fixed = one spot
 };
 
 export type EditProps = {
@@ -38,12 +39,15 @@ export type EditProps = {
   beats: Beat[];
   style: Style;
   face?: { top: number; bottom: number } | null;
+  width?: number; // output size, default 1080x1920
+  height?: number;
+  cam?: { s: number; e: number; z: [number, number]; x: [number, number]; y: [number, number] }[]; // slow camera moves over the footage (scale, px offsets)
   cuts?: number[]; // seconds where one cut ends and the next begins // band the speaker's face fills (0-1 of height)
 };
 
 export const defaultStyle: Style = {
-  accent: "#EA6113",
-  ink: "#0B0B0B",
+  accent: "#41B06E",
+  ink: "#141E46",
   font: "Poppins",
   captionSize: 70,
   captionY: 0.76,

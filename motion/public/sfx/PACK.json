@@ -55,6 +55,45 @@
       "dur_s": 0.6,
       "lufs_m_max": -15.06,
       "checks": []
+    },
+    "chime": {
+      "role": "bell",
+      "id": "mallet/glock",
+      "level_db": -8.0,
+      "align": "onset",
+      "take": "bell_1.wav",
+      "seed": 1,
+      "onset_s": 0.0,
+      "peak_s": 0.0105,
+      "dur_s": 0.4123,
+      "lufs_m_max": -13.44,
+      "checks": []
+    },
+    "thud": {
+      "role": "land",
+      "id": "cut_hit/punch",
+      "level_db": -14.0,
+      "align": "onset",
+      "take": "land_1.wav",
+      "seed": 4103,
+      "onset_s": 0.0,
+      "peak_s": 0.0575,
+      "dur_s": 0.2823,
+      "lufs_m_max": -15.46,
+      "checks": []
+    },
+    "sting": {
+      "role": "sting",
+      "id": "logo_sting/soft_bloom",
+      "level_db": -8.0,
+      "align": "onset",
+      "take": "sting_1.wav",
+      "seed": 0,
+      "onset_s": 0.1393,
+      "peak_s": 0.2985,
+      "dur_s": 1.85,
+      "lufs_m_max": -10.06,
+      "checks": []
     }
   }
 }
