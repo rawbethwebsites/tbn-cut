@@ -1,6 +1,11 @@
-"""Script to video: text in, a voiced motion-graphics explainer out. No camera, no footage.
+"""Script to video: text in, a voiced motion-graphics explainer out. No camera needed.
 
     python -m tbncut.script script.txt [--voice default] [--series "TBN"] [--episode "EP 01"] [--out output/scripts]
+    python -m tbncut.script script.txt --brand tbn --background ~/clips \
+        --voice-wav take.wav --scenes scenes.json   # real footage behind the graphics, a voice take you chose, your own scenes
+
+--background: a folder of 9:16 clips (or clip paths joined by commas). A new clip starts at every scene and plays
+under see-through scene panels, so the graphics and captions stay readable over it.
 
 1. VoiceStudio (local, free) reads the script, one sentence at a time.
 2. Whisper times every word of that voice, so captions and scenes land on the words.
@@ -37,19 +42,23 @@ def speak(text: str, out: Path, voice: str = "default", speed: float = 1.0) -> P
     return out
 
 
+# Voice pace: --speed below 1 slows the voice, --gap lengthens
+# the breath between lines. Set from the CLI.
+SPEED, GAP = 1.0, 0.28
+
+
 def voice_track(script: str, work: Path, voice: str) -> Path:
-    """One clip per script line, so the sentences inside a line flow together (Rob 19 Oct: one clip per sentence
-    sounded choppy). Lines over 300 characters fall back to one clip per sentence. Joined with small breaths."""
+    """One clip per script line, so the sentences inside a line flow together. Lines over 300 characters fall back to one clip per sentence. Joined with small breaths."""
     sents = []
     for line in (l.strip() for l in script.splitlines() if l.strip()):
         sents += [line] if len(line) <= 300 else [s for s in re.split(r"(?<=[.!?])\s+", line) if s.strip()]
     parts = []
     for i, s in enumerate(sents):
         log(f"voice {i + 1}/{len(sents)}: {s[:60]}")
-        parts.append(speak(s, work / f"line_{i:03d}.wav", voice))
+        parts.append(speak(s, work / f"line_{i:03d}.wav", voice, SPEED))
     lst = work / "voice.txt"
     gap = work / "gap.wav"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "0.28", str(gap)], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", str(GAP), str(gap)], check=True)
     lst.write_text("".join(f"file '{p}'\nfile '{gap}'\n" for p in parts))
     out = work / "voice.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-ar", "48000", "-ac", "2",
@@ -57,11 +66,49 @@ def voice_track(script: str, work: Path, voice: str) -> Path:
     return out
 
 
-def make(script_path: Path, voice: str, series: str, episode: str, out_dir: Path, accent: str = "#D7141A", cta: str = "", music: str = "", brand: str = "", captions: str = "tbn-house", motion_name: str = "") -> Path:
+def footage_clips(background: str) -> list[Path]:
+    """--background: a folder of clips (sorted by name) or clip paths joined by commas."""
+    p = Path(background).expanduser()
+    if p.is_dir():
+        return sorted(x for x in p.iterdir() if x.suffix.lower() in (".mp4", ".mov") and not x.name.startswith("."))
+    return [Path(x.strip()).expanduser() for x in background.split(",") if x.strip()]
+
+
+def footage_track(clips: list[Path], scenes: list[dict], voice_wav: Path, dur: float, out: Path) -> Path:
+    """The picture under the scenes: the next clip at every scene start (cycling through the clips, a later moment
+    of a clip each time it comes round), cropped to 1080x1920, with the voice as its sound."""
+    lens = [float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(c)],
+                                 capture_output=True, text=True).stdout) for c in clips]
+    args, chains = [], []
+    for i, sc in enumerate(scenes):
+        seg = (scenes[i + 1]["s"] if i + 1 < len(scenes) else dur) - sc["s"]
+        k = i % len(clips)
+        room = max(0.0, lens[k] - seg)
+        off = ((i // len(clips)) * 4.0) % room if room else 0.0
+        args += ["-stream_loop", "-1", "-ss", f"{off:.2f}", "-t", f"{seg:.3f}", "-i", str(clips[k])]
+        chains.append(f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1,"
+                      f"trim=duration={seg:.3f},setpts=PTS-STARTPTS[v{i}]")
+    n = len(scenes)
+    fc = ";".join(chains) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-i", str(voice_wav), "-filter_complex", fc, "-map", "[v]",
+                    "-map", f"{n}:a", "-t", f"{dur:.2f}", "-c:v", "h264_videotoolbox", "-b:v", "8M", "-c:a", "aac", "-b:a", "192k",
+                    str(out)], check=True)
+    return out
+
+
+def make(script_path: Path, voice: str, series: str, episode: str, out_dir: Path, accent: str = "#D7141A", cta: str = "", music: str = "", brand: str = "", captions: str = "tbn-house", motion_name: str = "",
+         background: str = "", voice_wav_in: str = "", scenes_file: str = "", handle: str = "@rawbeth") -> Path:
     script = script_path.read_text().strip()
     work = out_dir / script_path.stem
     work.mkdir(parents=True, exist_ok=True)
-    voice_wav = voice_track(script, work, voice)
+    if voice_wav_in:  # a take chosen by hand (e.g. one Gallery-voice take for the whole script, Playbook §2)
+        voice_wav = work / "voice.wav"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(Path(voice_wav_in).expanduser()), "-ar", "48000", "-ac", "2",
+                        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", str(voice_wav)], check=True)
+    else:
+        voice_wav = voice_track(script, work, voice)
+    if scenes_file:  # a scene plan written by hand replaces the model's (same JSON the planner returns)
+        (work / "scenes_raw.json").write_text(Path(scenes_file).expanduser().read_text())
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(voice_wav)],
                                capture_output=True, text=True).stdout)
     # A plain dark "video" carrying the voice: the explainer covers every frame with scenes anyway.
@@ -98,10 +145,18 @@ def make(script_path: Path, voice: str, series: str, episode: str, out_dir: Path
     for sc in scenes:
         if sc["kind"] == "hook":
             sc["kind"] = "statement"  # no footage to blur behind a hook
+    if scenes:
+        scenes[-1]["e"] = dur  # the end card holds to the last frame (quiet padded onto a take included)
     log(f"{len(scenes)} scenes: " + ", ".join(s["kind"] for s in scenes))
-    explainer.add_images(scenes, work, log)
+    if background:
+        clips = footage_clips(background)
+        log(f"footage: {len(clips)} clips behind {len(scenes)} scenes")
+        footage_track(clips, scenes, voice_wav, dur, cut)
+    else:
+        explainer.add_images(scenes, work, log)
     props = {"video": "", "fps": 30, "durationInFrames": int(round(dur * 30)), "words": [w for u in units for w in u["words"]],
-             "scenes": scenes, "series": series, "episode": episode, "handle": "@rawbeth", "accent": accent, "sfx": True, "beats": []}
+             "scenes": scenes, "series": series, "episode": episode, "handle": handle, "accent": accent, "sfx": True, "beats": [],
+             "footage": bool(background)}
     if captions != "box":  # Rob's locked caption look (big caps, hero word, spoken word coloured), from that template
         props["captionStyle"] = json.loads((ROOT / "templates" / f"{captions}.json").read_text())["style"]
     if brand:  # brand colours + logo: templates/brand-<name>.json
@@ -109,7 +164,7 @@ def make(script_path: Path, voice: str, series: str, episode: str, out_dir: Path
         props.update(accent=b["accent"], palette=b["palette"], logoOnDark=b["logo_on_dark"], logoOnCream=b["logo_on_cream"])
     # motion template from the library (templates/motion); "auto" lets Gemma pick one for this script
     from tbncut import motionlib
-    if not motion_name:  # Rob, 19 Oct 2026: the cdsigrl.org motion is the locked look for TBN-branded videos
+    if not motion_name:  # the cdsigrl.org motion is the locked look for TBN-branded videos
         motion_name = "cds-os" if brand == "tbn" else "classic"
     if motion_name == "auto":
         motion_name = motionlib.pick(script)
@@ -137,9 +192,17 @@ if __name__ == "__main__":
     ap.add_argument("--captions", default="tbn-house", help="caption look: a template slug (its locked caption style) or 'box' for the small boxed captions")
     ap.add_argument("--motion", default="", help="motion template from templates/motion, or 'auto' to let Gemma pick (default: cds-os with --brand tbn, else classic)")
     ap.add_argument("--out", default=str(ROOT / "output" / "scripts"))
+    ap.add_argument("--handle", default="@rawbeth", help="end-card line before the series name, e.g. theboostnation.space for TBN's own account")
+    ap.add_argument("--background", default="", help="footage behind the graphics: a folder of 9:16 clips, or clip paths joined by commas")
+    ap.add_argument("--voice-wav", default="", help="use this voice take instead of generating one line by line")
+    ap.add_argument("--scenes", default="", help="a hand-written scene plan (JSON list, the planner's format) instead of the model's")
+    ap.add_argument("--speed", type=float, default=1.0, help="voice speed, e.g. 0.9 for a calmer read")
+    ap.add_argument("--gap", type=float, default=0.28, help="seconds of breath between script lines")
     a = ap.parse_args()
+    SPEED, GAP = a.speed, a.gap
     try:
-        make(Path(a.script).expanduser().resolve(), a.voice, a.series, a.episode, Path(a.out).expanduser().resolve(), a.accent, a.cta, a.music, a.brand, a.captions, a.motion)
+        make(Path(a.script).expanduser().resolve(), a.voice, a.series, a.episode, Path(a.out).expanduser().resolve(), a.accent, a.cta, a.music, a.brand, a.captions, a.motion,
+             a.background, a.voice_wav, a.scenes, a.handle)
     except Exception as e:
         log(f"FAILED {e}")
         sys.exit(1)

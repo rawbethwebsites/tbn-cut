@@ -22,7 +22,7 @@ const paginate = (words: Word[], maxWords: number): Word[][] => {
     // Never leave a lonely word: sentence ends and pauses only break once a page has 2+ words.
     const helpers = cur.filter((x) => !SMALL.has(bare(x.w))).length;
     const soft = cur.length >= 2 && helpers >= 1 && (/[.!?]$/.test(w.w) || (next && next.s - w.e > 0.35));
-    const end = soft || cur.length >= maxWords || (next && next.s - w.e > 1.2);
+    const end = soft || cur.length >= maxWords || (next && next.s - w.e > 1.2) || !!w.br; // br = last word before a cut
     if (end || !next) {
       pages.push(cur);
       cur = [];
@@ -77,9 +77,10 @@ export const Captions: React.FC<Props> = ({ words, style, hidden, busySide, face
   const { fps, height } = useVideoConfig();
   const t = frame / fps;
   const pages = useMemo(() => paginate(words, style.maxWords), [words, style.maxWords]);
-  const pi = pages.findIndex((p, i) => t >= p[0].s - 0.05 && t < (pages[i + 1]?.[0].s ?? p[p.length - 1].e + 0.6));
+  const pi = pages.findIndex((p, i) => t >= p[0].s - 0.05 && t < Math.min(pages[i + 1]?.[0].s ?? Infinity, p[p.length - 1].e + 0.8)); // a page leaves 0.8 s after its last word (25 Nov 2026: captions hung over silent action shots)
   if (pi < 0 || hidden) return null;
   const page = pages[pi];
+  if (style.captionMode === "clean") return <CleanCaption page={page} t={t} frame={frame} fps={fps} height={height} style={style} />;
   const hero = heroIndex(page);
 
   // Same page -> same spot (deterministic), skipping the top spot while a graphic is up there.
@@ -89,6 +90,8 @@ export const Captions: React.FC<Props> = ({ words, style, hidden, busySide, face
     style.captionMode === "fixed"
       ? // one spot, pushed out of the face band if it would land on it
         (() => {
+          const own = page[0].y; // optional per-line height set by the edit
+          if (own !== undefined) return { y: own, align: "center" as const, top: own < 0.5 };
           const y = style.captionY;
           const f = face ?? { top: 0.3, bottom: 0.6 };
           if (y > f.top - 0.04 && y < f.bottom + 0.04) return { y: Math.min(0.86, f.bottom + 0.1), align: "center" as const };
@@ -156,6 +159,30 @@ export const Captions: React.FC<Props> = ({ words, style, hidden, busySide, face
           </React.Fragment>
         );
       })}
+    </div>
+  );
+};
+
+/** Clean vlog subtitles.
+ * One steady spot, sentence case, white on a soft shadow band, the spoken word in the accent colour. */
+const CleanCaption: React.FC<{ page: Word[]; t: number; frame: number; fps: number; height: number; style: Style }> = ({ page, t, frame, fps, height, style }) => {
+  const p = spring({ frame: frame - page[0].s * fps + 3, fps, config: { damping: 18, stiffness: 220 } });
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: height * style.captionY, transform: `translateY(-50%) translateY(${interpolate(p, [0, 1], [16, 0])}px)`,
+                  display: "flex", justifyContent: "center", opacity: p }}>
+      <div style={{ maxWidth: 900, padding: "14px 30px", borderRadius: 22, background: "rgba(8,10,16,0.42)", backdropFilter: "blur(6px)",
+                    display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 16px",
+                    fontFamily: fontFamily(style.font), fontSize: style.captionSize, fontWeight: 800, lineHeight: 1.12, letterSpacing: -0.5 }}>
+        {page.map((w, i) => {
+          const active = t >= w.s - 0.02 && t < (page[i + 1]?.s ?? w.e + 0.25);
+          return (
+            <span key={`${w.s}-${i}`} style={{ color: active ? style.accent : "#FFFFFF", opacity: t >= w.s - 0.04 ? 1 : 0.35,
+                                               textShadow: "0 2px 10px rgba(0,0,0,0.55)" }}>
+              {w.w}
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 };

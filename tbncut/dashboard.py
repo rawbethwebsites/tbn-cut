@@ -63,7 +63,7 @@ def _worker():
             cmd = [PY, "-m", "tbncut.script", job["script_file"], "--voice", job.get("voice") or "default",
                    "--series", job.get("series") or "THE BOOST NATION", "--episode", job.get("episode") or "",
                    "--out", str(OUTPUT / "scripts"), "--brand", job.get("brand", "tbn")]
-            if job.get("music", True):
+            if job.get("music", False):  # sound effects only, no music beds unless asked for
                 cmd += ["--music", "beat"]
             if job.get("cta"):
                 cmd += ["--cta", job["cta"]]
@@ -250,7 +250,7 @@ class H(BaseHTTPRequestHandler):
                      for i, b in enumerate(pr["beats"]) if b.get("type") != "broll"]
             st = pr.get("style", {})
             return self._json({"ok": True, "lines": lines, "beats": beats,
-                               "style": {"accent": st.get("accent", "#EA6113"), "text": st.get("text", "#FFFFFF"), "ink": st.get("ink", "#0B0B0B")}})
+                               "style": {"accent": st.get("accent", "#41B06E"), "text": st.get("text", "#FFFFFF"), "ink": st.get("ink", "#141E46")}})
         if u.path == "/api/pack":
             d = Path(parse_qs(u.query).get("dir", [""])[0])
             f = d / "Posting pack.md"
@@ -359,7 +359,7 @@ class H(BaseHTTPRequestHandler):
             f.write_text(text)
             job = {"id": uuid.uuid4().hex[:8], "kind": "script", "script_file": str(f), "name": name, "folder": str(d),
                    "template": "tbn-house", "voice": b.get("voice") or "default", "series": b.get("series") or "",
-                   "episode": b.get("episode") or "", "cta": (b.get("cta") or "").strip(), "music": b.get("music", True),
+                   "episode": b.get("episode") or "", "cta": (b.get("cta") or "").strip(), "music": b.get("music", False),
                    "status": "queued", "created": time.time(), "reviews": {}, "mode": "script", "set": {}}
             with _lock:
                 _jobs.append(job)

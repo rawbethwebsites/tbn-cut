@@ -25,7 +25,7 @@ const UI = inter.fontFamily;
 
 /** One scene of the explainer: what Qwen planned, timed to the spoken sentences. */
 export type Scene = {
-  kind: "hook" | "statement" | "chart" | "tracker" | "list" | "versus" | "stat" | "end" | "typeon" | "window";
+  kind: "hook" | "statement" | "chart" | "tracker" | "list" | "versus" | "stat" | "end" | "typeon" | "window" | "clip";
   s: number;
   e: number;
   theme: "dark" | "cream";
@@ -64,6 +64,7 @@ export type ExplainerProps = {
   logoOnCream?: string;
   captionStyle?: Style; // Rob's locked caption look instead of the small boxed captions
   motion?: MotionPack; // motion template (templates/motion/*.json): titles, numbers, transitions, backdrop, windows
+  footage?: boolean; // real footage behind every scene (script.py --background): scene panels turn see-through
 };
 
 import { Gauge, GenieWindow, Grid, MaskRise, MotionPack, Shutter } from "./OsMotion";
@@ -71,6 +72,19 @@ import { Gauge, GenieWindow, Grid, MaskRise, MotionPack, Shutter } from "./OsMot
 const BASE = { dark: "#141414", cream: "#F1EDE4", ink: "#111111", grey: "#8A8A8A", sub_dark: "#BDBDBD", sub_cream: "#555555" };
 // Set once per frame from props (ExplainerEdit), read by every scene below.
 let C = { ...BASE };
+// Explainer captions sit at 66% of the height (centre ~1267 px): clear of Instagram's bottom 420 px and of the face
+// band Captions.tsx pushes out of (0.26-0.64). Scene content lives above them, in SCENE_PAD's box (180-1120 px).
+const EXPLAINER_CAPTION_Y = 0.66;
+const SCENE_PAD = "180px 80px 800px";
+
+/** "#141E46" + 0.6 -> "rgba(20,30,70,0.6)": scene panels over footage. */
+const hexA = (hex: string, a: number) => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+// Over footage: the colour sits heaviest in the middle third where the words are, lighter top and bottom so the room shows.
+const panel = (hex: string, mid: number) =>
+  `linear-gradient(180deg, ${hexA(hex, mid * 0.55)} 0%, ${hexA(hex, mid)} 30%, ${hexA(hex, mid)} 72%, ${hexA(hex, mid * 0.6)} 100%)`;
 
 /** The logo builds itself: its four quarters fly in one after another and lock together. */
 const LogoBuild: React.FC<{ src: string; size: number; delay?: number }> = ({ src, size, delay = 0 }) => {
@@ -281,7 +295,7 @@ const Stat: React.FC<{ scene: Scene; ink: string; accent: string; dur: number }>
 };
 
 /** Documentary type-on: a line types itself onto a screen, one word in red, slow push-in. */
-const TypeOn: React.FC<{ scene: Scene; accent: string; dur: number }> = ({ scene, accent, dur }) => {
+const TypeOn: React.FC<{ scene: Scene; accent: string; dur: number; lift?: boolean }> = ({ scene, accent, dur, lift = false }) => {
   const frame = useCurrentFrame();
   const text = scene.title.toUpperCase();
   const n = Math.floor(interpolate(frame, [6, Math.max(12, dur * 0.65)], [0, text.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
@@ -289,8 +303,8 @@ const TypeOn: React.FC<{ scene: Scene; accent: string; dur: number }> = ({ scene
   const push = interpolate(frame, [0, dur], [1, 1.07]);
   let k = 0;
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", transform: `scale(${push})` }}>
-      <div style={{ width: 900, minHeight: 640, borderRadius: 40, background: "#0B0F0C", border: "14px solid #2A2A2A", padding: "70px 60px",
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", transform: `scale(${push})`, padding: lift ? SCENE_PAD : undefined }}>
+      <div style={{ width: 900, minHeight: lift ? 560 : 640, borderRadius: 40, background: "#0B0F0C", border: "14px solid #2A2A2A", padding: "70px 60px",
                     boxShadow: "inset 0 0 0 4px #000", position: "relative", overflow: "hidden" }}>
         <AbsoluteFill style={{ backgroundImage: "repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 6px)" }} />
         <div style={{ fontFamily: "Menlo, monospace", fontWeight: 700, fontSize: 64, lineHeight: 1.25, color: "#E8E8E8", position: "relative" }}>
@@ -313,28 +327,29 @@ const SceneView: React.FC<{ scene: Scene; p: ExplainerProps; dur: number; first?
   const shutter = m.transition === "shutter";
   const dark = scene.theme !== "cream";
   const ink = dark ? "#FFFFFF" : C.ink;
-  const bg = dark ? C.dark : C.cream;
+  const bg = p.footage ? panel(dark ? C.dark : C.cream, dark ? 0.66 : 0.86) : dark ? C.dark : C.cream;
   const enter = shutter ? 1 : interpolate(frame, [0, 6], [0, 1], { extrapolateRight: "clamp" });
   const exit = shutter ? 1 : interpolate(frame, [dur - 5, dur], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const boxIn = useIn(10);
+  if (scene.kind === "clip") return null; // the footage plays clean: only the captions sit on it
   const titleSize = scene.kind === "statement" || scene.kind === "end" ? 175 : scene.kind === "hook" ? 140 : 125;
   if (scene.kind === "typeon") {
     return (
-      <AbsoluteFill style={{ background: C.dark, opacity: Math.min(1, enter + 0.4) }}>
-        <AbsoluteFill style={{ opacity: exit }}><TypeOn scene={scene} accent={p.accent} dur={dur} /></AbsoluteFill>
-        {shutter ? <Shutter dur={dur} color={C.dark} seam={p.accent} first={first} last={last} speed={m.speed} /> : null}
+      <AbsoluteFill style={{ background: p.footage ? panel(C.dark, 0.8) : C.dark, opacity: Math.min(1, enter + 0.4) }}>
+        <AbsoluteFill style={{ opacity: exit }}><TypeOn scene={scene} accent={p.accent} dur={dur} lift={!!p.captionStyle} /></AbsoluteFill>
+        {shutter ? <Shutter dur={dur} color={C.dark} seam={p.accent} first={first} last={last} speed={(m.speed ?? 1) * (p.footage ? 2 : 1)} /> : null}
       </AbsoluteFill>
     );
   }
   return (
-    <AbsoluteFill style={{ background: scene.kind === "hook" ? "transparent" : bg, opacity: Math.min(1, enter + 0.4) }}>
+    <AbsoluteFill style={{ background: scene.kind === "hook" ? (p.footage ? panel(C.dark, 0.5) : "transparent") : bg, opacity: Math.min(1, enter + 0.4) }}>
       {scene.bg ? (
         <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, dur], [1.0, 1.08])})` }}>
           <Img src={staticFile(scene.bg)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(0.6) brightness(0.45)" }} />
         </AbsoluteFill>
       ) : null}
       {m.backdrop === "grid" && scene.kind !== "hook" ? <Grid ink={ink} /> : null}
-      <AbsoluteFill style={{ padding: p.captionStyle ? "200px 80px 560px" : "200px 80px 300px", justifyContent: "center", opacity: exit }}>
+      <AbsoluteFill style={{ padding: p.captionStyle ? SCENE_PAD : "200px 80px 300px", justifyContent: "center", opacity: exit }}>
         {scene.label && scene.kind !== "window" ? <div style={{ marginBottom: 22 }}><Chip text={scene.label} bg={dark ? "#FFFFFF" : C.ink} fg={dark ? C.ink : "#FFFFFF"} size={28} /></div> : null}
         {m.title === "maskrise" ? (
           <MaskRise text={scene.title} accent={scene.accent} size={scene.kind === "window" ? 100 : titleSize} color={ink} accentColor={p.accent} font={DISPLAY}
@@ -373,7 +388,7 @@ const SceneView: React.FC<{ scene: Scene; p: ExplainerProps; dur: number; first?
           </div>
         ) : null}
       </AbsoluteFill>
-      {shutter ? <Shutter dur={dur} color={C.dark} seam={p.accent} first={first} last={last} speed={m.speed} /> : null}
+      {shutter ? <Shutter dur={dur} color={C.dark} seam={p.accent} first={first} last={last} speed={(m.speed ?? 1) * (p.footage ? 2 : 1)} /> : null}
     </AbsoluteFill>
   );
 };
@@ -422,8 +437,11 @@ export const ExplainerEdit: React.FC<ExplainerProps> = (p) => {
   const onCream = now ? now.theme === "cream" && now.kind !== "typeon" : false;
   return (
     <AbsoluteFill style={{ background: C.dark }}>
-      {/* the real footage: its sound always plays; the picture only shows (blurred, dark) behind the hook */}
-      <AbsoluteFill style={{ opacity: hook ? 1 : 0, filter: "blur(10px) brightness(0.45)", transform: "scale(1.08)" }}>
+      {/* the real footage: its sound always plays; the picture only shows (blurred, dark) behind the hook,
+          or, as a background (footage), sharp behind every scene, slowly drifting in */}
+      <AbsoluteFill style={p.footage
+        ? { filter: "brightness(0.9) saturate(0.9)", transform: `scale(${1.02 + 0.04 * (frame / Math.max(1, p.durationInFrames))})` }
+        : { opacity: hook ? 1 : 0, filter: "blur(10px) brightness(0.45)", transform: "scale(1.08)" }}>
         <Video src={staticFile(p.video)} />
       </AbsoluteFill>
       {p.scenes.map((s, i) => {
@@ -457,7 +475,7 @@ export const ExplainerEdit: React.FC<ExplainerProps> = (p) => {
         <span style={{ fontFamily: UI, fontWeight: 900, fontSize: 24, color: "#9A9A9A" }}>{p.episode}</span>
       </div>
       {p.captionStyle ? (
-        <Captions words={p.words} style={{ ...p.captionStyle, captionMode: "fixed", captionY: 0.8, accent: p.accent, text: onCream ? C.ink : "#FFFFFF" }} />
+        <Captions words={p.words} style={{ ...p.captionStyle, captionMode: "fixed", captionY: EXPLAINER_CAPTION_Y, accent: p.accent, text: onCream ? C.ink : "#FFFFFF" }} />
       ) : (
         <BoxCaptions words={p.words} accent={p.accent} />
       )}

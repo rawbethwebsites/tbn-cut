@@ -1,5 +1,5 @@
 /**
- * "OS" motion primitives, after cdsigrl.org's GSAP intro and desktop (Rob, 19 Oct 2026):
+ * "OS" motion primitives, after cdsigrl.org's GSAP intro and desktop:
  *  - MaskRise: letters rise out of a mask, one after another (the boot wordmark)
  *  - Gauge: an arc draws itself, ticks pop in, a needle climbs then settles with an elastic bounce, a readout counts up
  *  - Shutter: two panels close over the end of a scene and split open (top up, bottom down) over the next

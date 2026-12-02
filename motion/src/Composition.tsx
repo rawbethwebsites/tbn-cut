@@ -4,13 +4,16 @@ import { BeatView } from "./Beats";
 import { Captions } from "./Captions";
 import { CutFx } from "./Motion";
 import { Beat, defaultStyle, EditProps } from "./types";
+import { interpolate, Easing } from "remotion";
 
 const calculateMetadata: CalculateMetadataFunction<EditProps> = ({ props }) => ({
   durationInFrames: Math.max(1, props.durationInFrames),
   fps: props.fps,
+  width: props.width ?? 1080, // optional: landscape edits pass 1920x1080; vertical stays the default
+  height: props.height ?? 1920,
 });
 
-const SFX: Record<string, string> = { reps: "", hook: "impact", keyword: "pop", stat: "pop", quote: "pop", versus: "whoosh", cutaway: "whoosh", list: "pop", broll: "whoosh", screen: "whoosh" };
+const SFX: Record<string, string> = { reps: "", hook: "impact", keyword: "pop", stat: "chime", draw: "pop", quote: "chime", versus: "whoosh", cutaway: "whoosh", list: "pop", broll: "whoosh", screen: "whoosh" };
 
 /** One sound on each graphic's entrance; list items tick in as they appear. */
 const Sfx: React.FC<{ beat: Beat }> = ({ beat }) => {
@@ -18,7 +21,7 @@ const Sfx: React.FC<{ beat: Beat }> = ({ beat }) => {
   const name = SFX[beat.type];
   return (
     <>
-      {name ? <Audio src={staticFile(`sfx/${name}.wav`)} volume={0.45} /> : null}
+      {beat.type === "draw" && (beat as { kind?: string }).kind === "clock" ? null : beat.sfx || name ? <Audio src={staticFile(beat.sfx ?? `sfx/${name}.wav`)} volume={0.45} /> : null}
       {beat.type === "list" || beat.type === "reps"
         ? (beat.at ?? []).map((t, k) => (
             <Sequence key={k} from={Math.max(0, Math.round(t * fps) - 4)} durationInFrames={6}>
@@ -26,6 +29,23 @@ const Sfx: React.FC<{ beat: Beat }> = ({ beat }) => {
             </Sequence>
           ))
         : null}
+    </>
+  );
+};
+
+/** A quiet thud under each cut and a sting to close the edit. */
+const EditSounds: React.FC<{ cuts: number[] }> = ({ cuts }) => {
+  const { fps, durationInFrames } = useVideoConfig();
+  return (
+    <>
+      {cuts.map((t, k) => (
+        <Sequence key={k} from={Math.round(t * fps)} durationInFrames={Math.round(0.4 * fps)}>
+          <Audio src={staticFile("sfx/thud.wav")} volume={0.25} />
+        </Sequence>
+      ))}
+      <Sequence from={Math.max(0, durationInFrames - Math.round(1.9 * fps))}>
+        <Audio src={staticFile("sfx/sting.wav")} volume={0.7} />
+      </Sequence>
     </>
   );
 };
@@ -38,7 +58,15 @@ const ProgressBar: React.FC<{ color: string }> = ({ color }) => {
   );
 };
 
-export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face, cuts }) => {
+/** Camera move at time t: eased scale + pan across one segment (no slow motion, just a moving frame). */
+const camAt = (cam: EditProps["cam"], t: number) => {
+  const c = (cam ?? []).find((m) => t >= m.s && t < m.e);
+  if (!c) return { z: 1, x: 0, y: 0 };
+  const k = interpolate(t, [c.s, c.e], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.sin) });
+  return { z: c.z[0] + (c.z[1] - c.z[0]) * k, x: c.x[0] + (c.x[1] - c.x[0]) * k, y: c.y[0] + (c.y[1] - c.y[0]) * k };
+};
+
+export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face, cuts, cam }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -93,11 +121,13 @@ export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face,
   return (
     <AbsoluteFill style={{ background: "black" }}>
       {/* emphasis push: the camera leans in while a key word or stat is on screen */}
+      <AbsoluteFill style={{ transform: `translate(${camAt(cam, t).x}px, ${camAt(cam, t).y}px) scale(${camAt(cam, t).z})` }}>
       <AbsoluteFill style={{ transform: `scale(${1 + 0.06 * Math.max(0, ...beats.filter((b) => ["keyword", "stat", "quote"].includes(b.type)).map((b) =>
           t < b.s || t > b.e + 0.4 ? 0 : t < b.e ? Math.min(1, (t - b.s) / Math.max(0.5, b.e - b.s)) : 1 - (t - b.e) / 0.4))})` }}>
         <CutFx cuts={cuts ?? []} kind={style.transition ?? "punch"}>
           <Video name="Cut" src={staticFile(video)} />
         </CutFx>
+      </AbsoluteFill>
       </AbsoluteFill>
       {beats.map((b, i) => {
         const from = Math.round(b.s * fps);
@@ -124,6 +154,7 @@ export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face,
         }}
       />
       {style.progressBar ? <ProgressBar color={style.accent} /> : null}
+      {style.sfx !== false ? <EditSounds cuts={cuts ?? []} /> : null}
     </AbsoluteFill>
   );
 };
