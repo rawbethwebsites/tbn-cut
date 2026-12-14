@@ -75,7 +75,7 @@ const Chapter: React.FC<{ b: DrawBeat; style: Style; dur: number }> = ({ b, styl
   return (
     <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "flex-start", padding: "170px 0 0 60px", opacity: exit }}>
       <div style={{ transform: `translateX(${interpolate(enter, [0, 1], [-500, 0])}px)` }}>
-        <div style={{ display: "inline-block", background: style.accent, color: style.ink, fontFamily: font, fontWeight: 900, fontSize: 36,
+        <div style={{ display: "inline-block", background: style.boxBg ?? style.accent, color: style.boxInk ?? style.ink, border: style.boxBorder ? `3px solid ${style.boxBorder}` : undefined, fontFamily: font, fontWeight: 900, fontSize: 36,
                       letterSpacing: 6, padding: "8px 22px", borderRadius: 10 }}>{b.sub ?? `EXERCISE ${String(b.n ?? 1).padStart(2, "0")}`}</div>
         <div style={{ fontFamily: font, fontWeight: 900, fontSize: 92, lineHeight: 1.0, color: W, marginTop: 14, maxWidth: 900,
                       textShadow: "0 6px 30px rgba(0,0,0,0.7)" }}>{b.text}</div>
@@ -429,6 +429,151 @@ const Anniversary: React.FC<{ b: DrawBeat; style: Style; dur: number }> = ({ b, 
   );
 };
 
+/** Full-frame overlay with no card: a soft dark gradient from the top for legibility, then an SVG on the footage
+ *  (the boxed cards were "too big/boxy"; he wants the pitch to show). */
+const Bare: React.FC<{ dur: number; children: React.ReactNode }> = ({ dur, children }) => {
+  const frame = useCurrentFrame();
+  const fin = interpolate(frame, [0, 8], [0, 1], clamp);
+  const exit = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
+  return (
+    <AbsoluteFill style={{ opacity: exit }}>
+      <AbsoluteFill style={{ opacity: fin, background: "linear-gradient(180deg, rgba(0,0,0,0.64) 0%, rgba(0,0,0,0.42) 40%, rgba(0,0,0,0) 64%)" }} />
+      <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
+        <defs>
+          <filter id="sh" x="-20%" y="-40%" width="140%" height="180%">
+            <feDropShadow dx="0" dy="4" stdDeviation="7" floodColor="#000" floodOpacity="0.85" />
+          </filter>
+        </defs>
+        <g filter="url(#sh)">{children}</g>
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+const SERVICE_ICONS = [
+  "M-34 -22 L34 -22 L34 22 L-34 22 Z M0 -22 L0 22 M-34 -10 L-24 -10 L-24 10 L-34 10 M34 -10 L24 -10 L24 10 L34 10 M8 0 A8 8 0 1 1 -8 0 A8 8 0 1 1 8 0",
+  "M26 0 A26 26 0 1 1 -26 0 A26 26 0 1 1 26 0 M0 -10 L10 -3 L6 9 L-6 9 L-10 -3 Z",
+  "M-18 -26 L18 -26 L16 2 Q0 16 -16 2 Z M-18 -20 Q-34 -20 -29 -6 Q-25 2 -16 0 M18 -20 Q34 -20 29 -6 Q25 2 16 0 M0 10 L0 18 M-13 26 L13 26 L10 18 L-10 18 Z",
+  "M-34 24 L0 -18 L34 24 Z M-11 24 L0 6 L11 24 M0 -18 L0 -32 L14 -27 L0 -22",
+  "M-20 0 L20 0 M-20 -15 L-20 15 M-28 -10 L-28 10 M20 -15 L20 15 M28 -10 L28 10",
+  "M-1 -16 A6 6 0 1 1 -13 -16 A6 6 0 1 1 -1 -16 M-8 -5 A6 6 0 1 1 -20 -5 A6 6 0 1 1 -8 -5 M5 -5 A6 6 0 1 1 -7 -5 A6 6 0 1 1 5 -5 M6 26 L34 -10",
+];
+
+/** A venue's services as a list straight on the footage: each line slides in with its icon drawing itself. "NAME|note". */
+const Services: React.FC<{ b: DrawBeat; style: Style; dur: number }> = ({ b, style, dur }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const dr = useDraw();
+  const font = fontFamily(style.font);
+  const A = style.accent;
+  const items = b.items ?? [];
+  const at = (b.at ?? items.map((_, i) => 0.45 + i * 0.42)).map((x) => x * fps);
+  return (
+    <Bare dur={dur}>
+      <text x={80} y={200 + (1 - dr(0, 10)) * 20} fontFamily={font} fontWeight={900} fontSize={40} letterSpacing={5} fill={A} opacity={dr(0, 10)}>{b.text}</text>
+      <rect x={80} y={222} width={260 * dr(4, 16)} height={7} rx={3.5} fill={A} />
+      {items.map((it, i) => {
+        const p = interpolate(frame - at[i], [0, 10], [0, 1], { ...clamp, easing: Easing.out(Easing.back(1.4)) });
+        const ip = interpolate(frame - at[i] - 3, [0, 18], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const [name, note] = it.split("|");
+        const y = 320 + i * 118;
+        return (
+          <g key={i} opacity={Math.min(1, p * 1.4)} transform={`translate(${(1 - p) * -70} 0)`}>
+            <g transform={`translate(126 ${y - 18})`}><Ink d={SERVICE_ICONS[i % SERVICE_ICONS.length]} p={ip} w={6} color={A} L={500} /></g>
+            <text x={196} y={y} fontFamily={font} fontWeight={900} fontSize={58} fill={W}>{name}</text>
+            {note ? <text x={198} y={y + 38} fontFamily={font} fontWeight={700} fontSize={28} letterSpacing={2} fill={A}>{note.toUpperCase()}</text> : null}
+          </g>
+        );
+      })}
+    </Bare>
+  );
+};
+
+/** An event straight on the footage: a trophy draws itself, the name, a date pill, then the key facts line by line. */
+const Event: React.FC<{ b: DrawBeat; style: Style; dur: number }> = ({ b, style, dur }) => {
+  const dr = useDraw();
+  const font = fontFamily(style.font);
+  const A = style.accent;
+  const items = b.items ?? [];
+  const cup = "M-46 -72 L46 -72 L41 0 Q0 40 -41 0 Z M-46 -56 Q-86 -56 -74 -20 Q-66 0 -41 -4 M46 -56 Q86 -56 74 -20 Q66 0 41 -4 M0 26 L0 52 M-33 72 L33 72 L25 52 L-25 52 Z";
+  return (
+    <Bare dur={dur}>
+      <g transform="translate(540 250)"><Ink d={cup} p={dr(2, 28)} w={8} color={A} L={1100} /></g>
+      <text x={540} y={410 + (1 - dr(8, 10)) * 20} textAnchor="middle" fontFamily={font} fontWeight={900} fontSize={72} fill={W} opacity={dr(8, 10)}>{b.text}</text>
+      <g opacity={dr(14, 10)}>
+        <rect x={340} y={438} width={400} height={60} rx={30} fill={style.boxBg ?? A} stroke={style.boxBorder ?? "none"} strokeWidth={3} />
+        <text x={540} y={480} textAnchor="middle" fontFamily={font} fontWeight={900} fontSize={34} fill={style.boxInk ?? style.ink}>{b.sub ?? ""}</text>
+      </g>
+      {items.map((it, i) => {
+        const [big, small] = it.split("|");
+        const p = dr(22 + i * 9, 12);
+        const x = 210 + i * 330;
+        return (
+          <g key={i} opacity={p} transform={`translate(0 ${(1 - p) * 30})`}>
+            <text x={x} y={600} textAnchor="middle" fontFamily={font} fontWeight={900} fontSize={i === 1 ? 58 : 50} fill={i === 1 ? A : W}>{big}</text>
+            <text x={x} y={642} textAnchor="middle" fontFamily={font} fontWeight={700} fontSize={28} letterSpacing={1} fill="rgba(255,255,255,0.9)">{(small ?? "").toUpperCase()}</text>
+          </g>
+        );
+      })}
+    </Bare>
+  );
+};
+
+/** Two offers compared straight on the footage: "a:" lines get a red cross, "b:" lines a gold tick. text = first heading, sub = second. */
+const Compare: React.FC<{ b: DrawBeat; style: Style; dur: number }> = ({ b, style, dur }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const font = fontFamily(style.font);
+  const A = style.accent;
+  const R = "#E5484D";
+  const items = b.items ?? [];
+  const as = items.filter((x) => x.startsWith("a:")).map((x) => x.slice(2));
+  const bs = items.filter((x) => x.startsWith("b:")).map((x) => x.slice(2));
+  const at = (b.at ?? []).map((x) => x * fps);
+  const p = (f: number, len = 10) => interpolate(frame - f, [0, len], [0, 1], { ...clamp, easing: Easing.out(Easing.back(1.3)) });
+  const head = (t: string, y: number, f: number, col: string) => (
+    <g opacity={Math.min(1, p(f) * 1.4)}>
+      <text x={80} y={y + (1 - p(f)) * 20} fontFamily={font} fontWeight={900} fontSize={44} letterSpacing={5} fill={col}>{t}</text>
+      <rect x={80} y={y + 22} width={240 * p(f + 3, 14)} height={7} rx={3.5} fill={col} />
+    </g>
+  );
+  const line = (t: string, y: number, f: number, good: boolean, k: number) => {
+    const q = p(f);
+    const ink = interpolate(frame - f - 3, [0, 12], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+    const mark = good ? "M-16 0 L-4 12 L18 -14" : "M-14 -14 L14 14 M14 -14 L-14 14";
+    return (
+      <g key={k} opacity={Math.min(1, q * 1.4)} transform={`translate(${(1 - q) * -70} 0)`}>
+        <g transform={`translate(112 ${y - 17})`}><Ink d={mark} p={ink} w={8} color={good ? A : R} L={80} /></g>
+        <text x={160} y={y} fontFamily={font} fontWeight={900} fontSize={good ? 64 : 56} fill={good ? W : "rgba(255,255,255,0.78)"}>{t}</text>
+      </g>
+    );
+  };
+  const fa = at[0] ?? 0, fb = at[1] ?? 2.2 * fps;
+  return (
+    <Bare dur={dur}>
+      {head(b.text, 190, fa, "rgba(255,255,255,0.85)")}
+      {as.map((t, i) => line(t, 300 + i * 84, fa + 8 + i * 7, false, i))}
+      {head(b.sub ?? "", 620, fb, A)}
+      {bs.map((t, i) => line(t, 730 + i * 92, fb + 8 + i * 8, true, 10 + i))}
+    </Bare>
+  );
+};
+
+/** A light label straight on the footage, centred in the top space: small gold line (sub), big white line (text). */
+const TopLabel: React.FC<{ b: DrawBeat; style: Style; dur: number }> = ({ b, style, dur }) => {
+  const dr = useDraw();
+  const font = fontFamily(style.font);
+  const A = style.accent;
+  const big = b.text.length > 18 ? 60 : 70;
+  return (
+    <Bare dur={dur}>
+      {b.sub ? <text x={540} y={150 + (1 - dr(0, 9)) * 16} textAnchor="middle" fontFamily={font} fontWeight={900} fontSize={34} letterSpacing={5} fill={A} opacity={dr(0, 9)}>{b.sub}</text> : null}
+      <text x={540} y={232 + (1 - dr(3, 10)) * 22} textAnchor="middle" fontFamily={font} fontWeight={900} fontSize={big} fill={W} opacity={dr(3, 10)}>{b.text}</text>
+      <rect x={540 - 90 * dr(6, 14)} y={258} width={180 * dr(6, 14)} height={7} rx={3.5} fill={A} />
+    </Bare>
+  );
+};
+
 export const DrawView: React.FC<{ beat: DrawBeat; style: Style; dur: number }> = ({ beat: b, style, dur }) => {
   switch (b.kind) {
     case "chapter": return <Chapter b={b} style={style} dur={dur} />;
@@ -442,6 +587,10 @@ export const DrawView: React.FC<{ beat: DrawBeat; style: Style; dur: number }> =
     case "plan": return <Plan b={b} style={style} dur={dur} />;
     case "clock": return <Clock b={b} style={style} dur={dur} />;
     case "anniversary": return <Anniversary b={b} style={style} dur={dur} />;
+    case "services": return <Services b={b} style={style} dur={dur} />;
+    case "event": return <Event b={b} style={style} dur={dur} />;
+    case "label": return <TopLabel b={b} style={style} dur={dur} />;
+    case "compare": return <Compare b={b} style={style} dur={dur} />;
     default: return null;
   }
 };

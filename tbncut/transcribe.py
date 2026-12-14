@@ -57,7 +57,7 @@ def apply_vocab(words: list[dict]) -> list[dict]:
             if len(key) == n and key in table:
                 rep = table[key]
                 span = words[i:i + n]
-                tail = "".join(ch for ch in span[-1]["w"] if not ch.isalnum() and ch != "'")[-1:]  # keep end punctuation
+                import re as _re; _m = _re.search(r"[^\w']+$", span[-1]["w"]); tail = _m.group(0)[-1:] if _m else ""  # keep end punctuation only
                 s0, e1 = span[0]["s"], span[-1]["e"]
                 for k, r in enumerate(rep):
                     out.append({**span[min(k, n - 1)], "w": r + (tail if k == len(rep) - 1 else ""),

@@ -25,7 +25,7 @@ Steps (all cached per video in `output/<folder>/<video>/`):
    word-by-word captions (drawn with PIL; this ffmpeg has no subtitle filter), loudness -14 LUFS
 5. `edit.json` lists every kept and dropped line and why
 
-Templates (styles) live in `templates/`.
+Templates live in `templates/`. Creator measurements (creator-teardown skill) live in `creator-teardowns/`.
 
 ## Sound
 

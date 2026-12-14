@@ -81,7 +81,7 @@ const Keyword: React.FC<{ text: string; icon?: string; style: Style; dur: number
             opacity: exit,
           }}
         >
-          <DrawIcon name={icon} size={78} color={style.ink} delay={2} />
+          <DrawIcon name={icon} size={78} color={style.boxInk ?? style.ink} delay={2} />
         </div>
       ) : null}
       <div
@@ -89,8 +89,9 @@ const Keyword: React.FC<{ text: string; icon?: string; style: Style; dur: number
           fontFamily: fontFamily(style.font),
           fontWeight: 900,
           fontSize: 84,
-          color: style.ink,
-          background: style.accent,
+          color: style.boxInk ?? style.ink,
+          background: style.boxBg ?? style.accent,
+          border: style.boxBorder ? `4px solid ${style.boxBorder}` : undefined,
           padding: "18px 40px",
           borderRadius: 28,
           boxShadow: "0 18px 50px rgba(0,0,0,0.35)",

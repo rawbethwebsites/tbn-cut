@@ -1,6 +1,7 @@
 {
   "name": "Nick Saraev",
   "about": "Fast talking head: tight cuts every 2-3 s, light push-ins, few but full-screen graphics, no hook title (his top videos hold the first graphic until about 18 s), 2-word captions. Measured from @nicksaraev (9 videos, 248 wpm, graphics 6 a minute, 34% full-screen).",
+  "source": "creator-teardowns/nicksaraev/look.md",
   "max_seconds": 60,
   "width": 1080,
   "height": 1920,

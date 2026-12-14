@@ -1,4 +1,4 @@
-"""Swap the picture of chosen moments for a coded animation, keeping the voice.
+"""Swap the picture of chosen moments for a coded animation, keeping the voice  (smoking shots).
 
     python -m tbncut.cutaway <work folder> 0-4:jobs 21.9-28.43:checklist
 

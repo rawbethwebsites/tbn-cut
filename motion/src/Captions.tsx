@@ -149,7 +149,9 @@ export const Captions: React.FC<Props> = ({ words, style, hidden, busySide, face
                   [isHero ? 1.35 : 0.9, active ? 1.06 : 1],
                 )}) rotate(${isHero ? tilt : 0}deg)`,
                 textShadow: "0 4px 0 rgba(0,0,0,0.55), 0 6px 18px rgba(0,0,0,0.45)",
-                WebkitTextStroke: isHero ? "0px" : "1.5px rgba(0,0,0,0.35)",
+                // captionStroke: an outline for every word (e.g. pink text over pink balloons); off by default
+                WebkitTextStroke: (style as any).captionStroke ?? (isHero ? "0px" : "1.5px rgba(0,0,0,0.35)"),
+                paintOrder: "stroke fill",
               }}
             >
               {w.w.replace(/[,;:]+$/, "")}
@@ -163,7 +165,7 @@ export const Captions: React.FC<Props> = ({ words, style, hidden, busySide, face
   );
 };
 
-/** Clean vlog subtitles.
+/** Clean vlog subtitles  (the jumping green captions looked old and vanished on the green floor).
  * One steady spot, sentence case, white on a soft shadow band, the spoken word in the accent colour. */
 const CleanCaption: React.FC<{ page: Word[]; t: number; frame: number; fps: number; height: number; style: Style }> = ({ page, t, frame, fps, height, style }) => {
   const p = spring({ frame: frame - page[0].s * fps + 3, fps, config: { damping: 18, stiffness: 220 } });

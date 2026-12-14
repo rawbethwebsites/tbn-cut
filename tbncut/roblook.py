@@ -1,4 +1,4 @@
-"""The long-take edit look: long wide takes, nothing cropped or sped up, no graphics.
+"""The raw edit look: long wide takes, nothing cropped or sped up, no graphics.
 
     python -m tbncut.roblook <folder> --out <dir>
 
@@ -263,7 +263,7 @@ def render(folder: Path, shots: list[dict], out: Path, final: Path, log) -> Path
         chains.append(f"[{last}][{idx}:v]overlay=0:880:enable='between(t,{c['s']},{c['e']})'[c{k}]")
         last, idx = f"c{k}", idx + 1
     total = sum(s["e"] - s["s"] for s in shots)
-    # This look uses the real sound of the room: no music bed.
+    # The raw look uses the real sound of the room: no music bed.
     chains.append("[ac]highpass=f=60,lowpass=f=9000,alimiter=limit=0.8:attack=8:release=200:level=false,"
                   "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=192000,alimiter=limit=0.8:attack=8:release=200:level=false,aresample=48000[a]")
     log(f"{n} shots, {total:.1f}s, room sound, {len(caps)} captions")

@@ -62,7 +62,7 @@ export type ExplainerProps = {
   palette?: Partial<typeof BASE>; // brand colours (TBN: navy, cream, green)
   logoOnDark?: string; // logo file in public/ for dark scenes; builds in at the start, assembles on the end card
   logoOnCream?: string;
-  captionStyle?: Style; // Rob's locked caption look instead of the small boxed captions
+  captionStyle?: Style; // locked caption look instead of the small boxed captions
   motion?: MotionPack; // motion template (templates/motion/*.json): titles, numbers, transitions, backdrop, windows
   footage?: boolean; // real footage behind every scene (script.py --background): scene panels turn see-through
 };

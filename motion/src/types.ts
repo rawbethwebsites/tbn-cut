@@ -17,6 +17,9 @@ export type Beat = { sfx?: string } & (
 export type Style = {
   accent: string;
   ink: string;
+  boxBg?: string; // fill of keyword pills / title chips (brand colour); defaults to accent
+  boxInk?: string; // text on those boxes; defaults to ink
+  boxBorder?: string; // optional edge colour
   font: "Montserrat" | "Inter" | "Poppins";
   captionSize: number;
   captionY: number; // 0-1 from top, centre of the caption block

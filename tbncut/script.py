@@ -1,7 +1,7 @@
 """Script to video: text in, a voiced motion-graphics explainer out. No camera needed.
 
     python -m tbncut.script script.txt [--voice default] [--series "TBN"] [--episode "EP 01"] [--out output/scripts]
-    python -m tbncut.script script.txt --brand tbn --background ~/clips \
+    python -m tbncut.script script.txt --brand tbn --background ~/TBN-HQ/projects/tbn-office-backgrounds/clips \
         --voice-wav take.wav --scenes scenes.json   # real footage behind the graphics, a voice take you chose, your own scenes
 
 --background: a folder of 9:16 clips (or clip paths joined by commas). A new clip starts at every scene and plays
@@ -42,13 +42,14 @@ def speak(text: str, out: Path, voice: str = "default", speed: float = 1.0) -> P
     return out
 
 
-# Voice pace: --speed below 1 slows the voice, --gap lengthens
+# Voice pace ("she's talking too fast"): --speed below 1 slows the voice, --gap lengthens
 # the breath between lines. Set from the CLI.
 SPEED, GAP = 1.0, 0.28
 
 
 def voice_track(script: str, work: Path, voice: str) -> Path:
-    """One clip per script line, so the sentences inside a line flow together. Lines over 300 characters fall back to one clip per sentence. Joined with small breaths."""
+    """One clip per script line, so the sentences inside a line flow together (one clip per sentence
+    sounded choppy). Lines over 300 characters fall back to one clip per sentence. Joined with small breaths."""
     sents = []
     for line in (l.strip() for l in script.splitlines() if l.strip()):
         sents += [line] if len(line) <= 300 else [s for s in re.split(r"(?<=[.!?])\s+", line) if s.strip()]
@@ -157,7 +158,7 @@ def make(script_path: Path, voice: str, series: str, episode: str, out_dir: Path
     props = {"video": "", "fps": 30, "durationInFrames": int(round(dur * 30)), "words": [w for u in units for w in u["words"]],
              "scenes": scenes, "series": series, "episode": episode, "handle": handle, "accent": accent, "sfx": True, "beats": [],
              "footage": bool(background)}
-    if captions != "box":  # Rob's locked caption look (big caps, hero word, spoken word coloured), from that template
+    if captions != "box":  # locked caption look (big caps, hero word, spoken word coloured), from that template
         props["captionStyle"] = json.loads((ROOT / "templates" / f"{captions}.json").read_text())["style"]
     if brand:  # brand colours + logo: templates/brand-<name>.json
         b = json.loads((ROOT / "templates" / f"brand-{brand}.json").read_text())

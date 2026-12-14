@@ -2,7 +2,7 @@
 
 1. Motion: how much each clip moves, 5 times a second (frame differences, cv2).
 2. Gemma looks at frame sheets: action score per frame + the exercise name per clip.
-3. Rhythm: cuts land on a steady count (workout.bpm). No music: every cut
+3. Rhythm: cuts land on a steady count (workout.bpm). No music  ("USE ONLY SOUND EFFECTS"): every cut
    gets a whoosh from earshot's bank instead. A music track is used only when the template sets workout.music = true.
 4. Pick: the best-moving, best-looking windows; every cut lands on a beat, one exercise at a time.
 5. Render: ffmpeg cuts + music, Remotion adds exercise labels, a progress bar and the TBN look.
@@ -232,7 +232,7 @@ def cut_sounds(chosen: list[dict], work: Path) -> Path | None:
         start = max(0.0, at - peak_at.get(sound, 0.1))
         ins += ["-i", str(take)]
         chains.append(f"[{len(chains)}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={int(start * 1000)}:all=1[c{len(chains)}]")
-    # No noise "room tone" under it: it reads as hiss. Never add code-made noise beds.
+    # No noise "room tone" under it: never add code-made noise beds.
     if not chains:
         return None
     out = work / "cut-sounds.wav"
@@ -423,7 +423,7 @@ def run(videos: list[Path], folder: Path, tpl: dict, out_dir: Path, log) -> Path
         raise RuntimeError("no moments with enough movement")
     for p in chosen:  # lean in on the action in every cut
         p["focus"] = action_box(videos[p["src"]], p["cs"], p["ce"])
-    # No slow motion, ever. The half-speed
+    # No slow motion, ever  ("Never use this slow mo again in my videos"). The half-speed
     # replay of each exercise's best cut is removed on purpose; do not bring it back, whatever a template says.
     chosen = [p for p in chosen if not p.get("replay") and p.get("speed", 1.0) == 1.0]
     total = sum((p["ce"] - p["cs"]) / p.get("speed", 1.0) for p in chosen)

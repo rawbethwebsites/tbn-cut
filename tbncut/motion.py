@@ -416,7 +416,7 @@ def render_props(work: Path) -> Path:
 
 
 def apply_text(work: Path, lines: list[str] | None, beats: list[dict] | None, style: dict | None = None) -> None:
-    """Rob's text fixes. Lines: same word count keeps each word's timing; a different count
+    """Text fixes. Lines: same word count keeps each word's timing; a different count
     spreads the new words over the line's time, longer words getting more. Beats: edit or remove."""
     props = json.loads((work / "props.json").read_text())
     orig = work / "props.orig.json"
@@ -431,7 +431,7 @@ def apply_text(work: Path, lines: list[str] | None, beats: list[dict] | None, st
             toks = text.split()
             try:
                 from .transcribe import learn
-                learn([w["w"] for w in old], toks)  # Rob's fixes teach the vocabulary for next time
+                learn([w["w"] for w in old], toks)  # fixes teach the vocabulary for next time
             except Exception:
                 pass
             if not toks or not old:

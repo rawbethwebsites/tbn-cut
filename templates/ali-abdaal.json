@@ -1,6 +1,7 @@
 {
   "name": "Ali Abdaal",
   "about": "Calm explainer: long takes, gentle push-ins on emphasis, text cards up top about 6 a minute, captions fixed low. Measured from @aliabdaal (5 videos, 279 wpm, a cut every 14.7 s, graphics 25% of runtime, 54% text cards).",
+  "source": "creator-teardowns/aliabdaal/look.md",
   "max_seconds": 60,
   "width": 1080,
   "height": 1920,
