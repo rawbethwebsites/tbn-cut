@@ -65,3 +65,12 @@ say a soundtrack works without an earshot reading behind it.
 - **Claude chat** runs your own Claude Code with TBN Cut's buttons and nothing else. It sends your messages, the words and the shot descriptions, never the videos.
 - **Saving** always waits for your click.
 - **From Claude Code:** `claude mcp add -s user tbn-cut -e PYTHONPATH="$PWD" -- ~/.ai-video-editor/venv/bin/python -m tbncut.mcp`. The app has to be open.
+
+## Licence
+
+TBN Cut is free to use, change and share, including in paid work, under the [MIT licence](LICENSE). These parts have their own terms:
+
+- **The Boost Nation's name and logos** (`motion/public/brand/`) aren't covered. Use your own brand in your videos.
+- **Remotion** draws the graphics and isn't included here; the installer downloads it. It is free for individuals, non-profits and companies with up to 3 employees. Bigger companies need [a Remotion licence](https://www.remotion.dev/docs/license/pricing).
+- **Poppins** font: SIL Open Font License (`motion/public/fonts/Poppins-OFL.txt`).
+- **The sound pack** was made with earshot, and some transitions come from gl-transitions. Both are MIT (`LICENSES/`).
