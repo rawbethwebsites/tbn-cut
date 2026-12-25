@@ -13,7 +13,41 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"
-MODEL = os.environ.get("TBN_CUT_VISION_MODEL", "gemma4-uncensored-vision")  # install.sh sets this on other machines
+STANDARD = "qwen3.5:9b"  # the model install.sh downloads: reads text and pictures
+
+
+def installed() -> set[str] | None:
+    """Names of the models on this Mac, or None when Ollama can't be asked."""
+    try:
+        with urllib.request.urlopen(OLLAMA.replace("/api/chat", "/api/tags"), timeout=2) as r:
+            return {m["name"].removesuffix(":latest") for m in json.load(r)["models"]}
+    except Exception:
+        return None
+
+
+def pick(wanted: str, have: set[str] | None) -> str:
+    """The wanted model, or the standard one when the wanted one was deleted. Says so: a missing model once left every
+    edit without AI choices, and nothing showed it."""
+    if have is None or wanted.removesuffix(":latest") in have:
+        return wanted
+    if STANDARD in have:
+        print(f"note: AI model {wanted} isn't on this Mac, using {STANDARD}", flush=True)
+        return STANDARD
+    print(f"WARNING: AI model {wanted} isn't on this Mac, so edits are made WITHOUT AI choices. Fix: ollama pull {STANDARD}", flush=True)
+    return wanted
+
+
+HAVE = installed()
+MODEL = pick(os.environ.get("TBN_CUT_VISION_MODEL", STANDARD), HAVE)  # install.sh can set another
+_warned = False
+
+
+def warn(what: str, e: Exception):
+    """Once per run, in plain sight."""
+    global _warned
+    if not _warned:
+        _warned = True
+        print(f"WARNING: {what} got no answer ({e}). This edit is using plain rules for some choices, not AI.", flush=True)
 
 
 # Ollama holds ~100 MB more per picture (12 GB after a long run on an 18 GB Mac), so the model is reloaded this often.
@@ -41,6 +75,7 @@ def ask(prompt: str, images: list[bytes] | None = None, schema: dict | None = No
     except Exception as e:
         if "timed out" in str(e).lower():
             STATE["down"] = True
+        warn(MODEL, e)
         raise
     return json.loads(text)
 

@@ -13,10 +13,11 @@ import re
 import urllib.request
 from pathlib import Path
 
+from . import gemma
 from .cuts import FILLERS, norm
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"
-EDITOR_MODEL = os.environ.get("TBN_CUT_EDITOR_MODEL", "qwen3.5-35b-64k")  # the file is Qwen3.6-35B-A3B Uncensored; only ~3B active, so fast
+EDITOR_MODEL = gemma.pick(os.environ.get("TBN_CUT_EDITOR_MODEL", gemma.STANDARD), gemma.HAVE)
 
 
 def sentences(words: list[dict], max_pause: float = 1.2) -> list[dict]:
@@ -82,15 +83,14 @@ def parts(sent: dict, trim: float = 0.45, min_part: float = 1.0, pad: float = 0.
              "words": g, "text": " ".join(w["w"] for w in g)} for g in groups]
 
 
-FALLBACK_MODEL = os.environ.get("TBN_CUT_VISION_MODEL", "gemma4-uncensored-vision")  # already loaded for scoring; used when Qwen can't load in time
+FALLBACK_MODEL = gemma.MODEL  # already loaded for scoring; used when the editor model can't load in time
 LAST_MODEL = {"name": EDITOR_MODEL}
 
 
 def _ask(prompt: str, schema: dict, timeout: int = 150) -> dict:
     """Editor model call: Qwen first; if it doesn't answer in time (load stuck, memory), Gemma."""
     err = None
-    from . import gemma
-    models = (EDITOR_MODEL, FALLBACK_MODEL) if not LAST_MODEL.get("qwen_down") else (FALLBACK_MODEL,)
+    models = tuple(dict.fromkeys((EDITOR_MODEL, FALLBACK_MODEL))) if not LAST_MODEL.get("qwen_down") else (FALLBACK_MODEL,)
     if gemma.STATE["down"]:
         models = tuple(m for m in models if m != FALLBACK_MODEL)
     if not models:
@@ -109,8 +109,9 @@ def _ask(prompt: str, schema: dict, timeout: int = 150) -> dict:
             if "timed out" in str(e).lower():
                 if model == EDITOR_MODEL:
                     LAST_MODEL["qwen_down"] = True  # don't wait on Qwen again this run
-                else:
+                if model == FALLBACK_MODEL:
                     gemma.STATE["down"] = True
+    gemma.warn(" and ".join(dict.fromkeys(models)), err)
     raise RuntimeError(f"editor models failed: {err}")
 
 
