@@ -216,6 +216,19 @@ def _geometry(video: Path, W: int, H: int) -> dict:
             "bottom": min(1.0, (fbot * info["h"] - cy) / ch + 0.10)}
 
 
+def _smooth_zoom(cw: int, ch: int, cx: int, cy: int, W: int, H: int, dur: float, zoom: dict, i: int) -> str:
+    """A slow eased push-in or pull-out across one cut, so a locked-off shot still moves.
+    Cuts alternate in/out, so each cut picks up near the framing the last one ended on.
+    The frame is scaled up a little each frame and cropped back to W x H, anchored on the face (35% down)."""
+    amt = float(zoom.get("amount", 1.12))
+    z0, z1 = (1.0, amt) if i % 2 == 0 else (amt, 1.0)
+    ease = f"(min(t/{max(dur, 0.1):.3f},1)*min(t/{max(dur, 0.1):.3f},1)*(3-2*min(t/{max(dur, 0.1):.3f},1)))"
+    z = f"({z0}+({z1 - z0:.4f})*{ease})"
+    return (f"crop={cw}:{ch}:{cx}:{cy},"
+            f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame:flags=bicubic,"
+            f"crop={W}:{H}:'(iw-{W})/2':'(ih-{H})*0.35'")
+
+
 def render(video, chosen: list[dict], tpl: dict, work: Path, out: Path) -> Path:
     """video: one path, or a list when mixing clips (each phrase's "src" picks its clip)."""
     videos = video if isinstance(video, list) else [video]
@@ -251,9 +264,18 @@ def render(video, chosen: list[dict], tpl: dict, work: Path, out: Path) -> Path:
         if f:
             zx = int(min(max(f["x"] * geo[k]["w"] - zw / 2, cx), cx + cw - zw))
             zy = int(min(max(f["y"] * geo[k]["h"] - zh / 2, cy), cy + ch - zh))
-        sp = 1.0  # no slow motion; any "speed" on a part is ignored
+        sp = 1.0  # no slow motion ever; any "speed" on a part is ignored
+        if zoom.get("mode") == "smooth" and not f:
+            frame = _smooth_zoom(cw, ch, cx, cy, W, H, p["ce"] - p["cs"], zoom, i)
+        else:
+            frame = f"crop={zw}:{zh}:{zx}:{zy},scale={W}:{H}"
+        # Per-clip relight: template "grade" maps part of a clip's file name to an ffmpeg filter chain
+        # (e.g. lift a backlit sunset take so it matches the other clips).
+        grade = next((g for key, g in tpl.get("grade", {}).items() if key in videos[k].name), "")
+        if grade:
+            frame += "," + grade
         parts.append(f"[{k}:v]trim={p['cs']:.3f}:{p['ce']:.3f},setpts=(PTS-STARTPTS)/{sp},"
-                     f"crop={zw}:{zh}:{zx}:{zy},scale={W}:{H},setsar=1,fps=30[v{i}];"
+                     f"{frame},setsar=1,fps=30[v{i}];"
                      + (f"[{k}:a]atrim={p['cs']:.3f}:{p['ce']:.3f},asetpts=PTS-STARTPTS,"
                         f"aresample=48000,aformat=channel_layouts=stereo[a{i}];" if has_audio[k] and sp == 1.0 else
                         # clip has no sound at all (some DJI gym clips): silence of the same length
@@ -269,7 +291,11 @@ def render(video, chosen: list[dict], tpl: dict, work: Path, out: Path) -> Path:
     else:
         graph += "[vc]null[vo];"
     # Voice cleanup (gym rooms are noisy): rumble cut, gentle denoise, light compression. Off with audio.clean=false.
-    clean = "highpass=f=80,afftdn=nf=-25,acompressor=threshold=-18dB:ratio=3:attack=5:release=80," if tpl.get("audio", {}).get("clean", True) else ""
+    # audio.denoise=false skips the denoiser: it smears soft word endings ("vision" -> mush) when there's
+    # no room noise to remove, e.g. outdoor takes.
+    au = tpl.get("audio", {})
+    denoise = "afftdn=nf=-25," if au.get("denoise", True) else ""
+    clean = f"highpass=f=80,{denoise}acompressor=threshold=-18dB:ratio=3:attack=5:release=80," if au.get("clean", True) else ""
     graph += f"[ac]{clean}loudnorm=I=-14:TP=-1.5:LRA=11[ao]"
     (work / "graph.txt").write_text(graph)
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-/filter_complex", str(work / "graph.txt"),

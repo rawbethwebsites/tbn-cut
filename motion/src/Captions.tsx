@@ -141,7 +141,7 @@ export const Captions: React.FC<Props> = ({ words, style, hidden, busySide, face
                 fontSize: size,
                 fontWeight: isHero ? 900 : small ? 700 : 800,
                 letterSpacing: isHero ? -2 : -0.5,
-                color: active ? style.accent : style.text ?? "#FFFFFF",
+                color: active ? w.c ?? style.accent : style.text ?? "#FFFFFF",
                 opacity: shown ? pop : 0,
                 transform: `translateY(${interpolate(pop, [0, 1], [isHero ? 30 : 14, 0])}px) scale(${interpolate(
                   pop,
@@ -155,7 +155,7 @@ export const Captions: React.FC<Props> = ({ words, style, hidden, busySide, face
               }}
             >
               {w.w.replace(/[,;:]+$/, "")}
-              {isHero && pi % 2 === 0 ? <Scribble color={style.accent} startFrame={Math.round(w.e * fps)} /> : null}
+              {isHero && pi % 2 === 0 ? <Scribble color={w.c ?? style.accent} startFrame={Math.round(w.e * fps)} /> : null}
             </span>
             {isHero && i < page.length - 1 ? <div style={{ flexBasis: "100%", height: 0 }} /> : null}
           </React.Fragment>
@@ -178,7 +178,7 @@ const CleanCaption: React.FC<{ page: Word[]; t: number; frame: number; fps: numb
         {page.map((w, i) => {
           const active = t >= w.s - 0.02 && t < (page[i + 1]?.s ?? w.e + 0.25);
           return (
-            <span key={`${w.s}-${i}`} style={{ color: active ? style.accent : "#FFFFFF", opacity: t >= w.s - 0.04 ? 1 : 0.35,
+            <span key={`${w.s}-${i}`} style={{ color: active ? w.c ?? style.accent : "#FFFFFF", opacity: t >= w.s - 0.04 ? 1 : 0.35,
                                                textShadow: "0 2px 10px rgba(0,0,0,0.55)" }}>
               {w.w}
             </span>

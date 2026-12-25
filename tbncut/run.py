@@ -186,12 +186,14 @@ def main(argv=None) -> int:
     ap.add_argument("--series", help="explainer series tag, e.g. 'GIST & GRIND'")
     ap.add_argument("--episode", help="explainer episode tag, e.g. 'EP 04'")
     ap.add_argument("--workout", action="store_true", help="gym footage: beat-cut highlight with exercise labels")
+    ap.add_argument("--teaser", action="store_true", help="music teaser: any footage + the song file, cut on the beat with lyrics")
     ap.add_argument("--shorts", type=int, default=0, metavar="N", help="cut up to N separate shorts from each video")
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                     help="override a template value, dotted for nested keys (e.g. motion.per_minute=12)")
     a = ap.parse_args(argv)
     folder = Path(a.folder).expanduser().resolve()
-    tpl = load_template(a.template)
+    # the talking-head default style doesn't fit a song teaser: teasers default to their own
+    tpl = load_template("music-teaser" if a.teaser and a.template == "tbn-house" else a.template)
     for kv in a.set:
         key, _, raw = kv.partition("=")
         try:
@@ -224,6 +226,14 @@ def main(argv=None) -> int:
             workout.run([v for v in videos if only(v)], folder, tpl, out_dir, log)
         except Exception as e:
             log(f"workout: FAILED {e}")
+            return 1
+        return 0
+    if a.teaser:
+        from . import teaser
+        try:
+            teaser.run([v for v in videos if only(v)], folder, tpl, out_dir, log)
+        except Exception as e:
+            log(f"teaser: FAILED {e}")
             return 1
         return 0
     if a.combine:

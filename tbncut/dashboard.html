@@ -127,13 +127,58 @@ details.raw pre { white-space:pre-wrap; font-family:ui-monospace, Menlo, monospa
 .panel .go { width:100%; padding:12px; font-size:14px; margin-top:6px; }
 .tip { color:var(--muted); font-size:12px; margin-top:6px; line-height:1.5; }
 pre.pack { white-space:pre-wrap; font-size:13px; color:var(--cream); background:var(--navy); border-radius:12px; padding:12px; }
+/* the shelf of finished videos */
+.wrap.wide { max-width:1240px; }
+.shelf { margin:0 0 44px; }
+.shelf h2 { margin:0 0 16px; font-size:clamp(22px, 2.6vw, 30px); font-weight:900; letter-spacing:-.8px; line-height:1.1; }
+.shelf h2 small { font-size:14px; font-weight:600; letter-spacing:0; color:var(--muted); margin-left:10px; white-space:nowrap; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:26px 18px; }
+.vid { min-width:0; }
+.cover { position:relative; display:block; width:100%; aspect-ratio:4/5; padding:0; border:0; border-radius:18px; overflow:hidden; background:#0B1130; }
+.cover img { width:100%; height:100%; object-fit:cover; object-position:50% 30%; display:block; transition:transform .35s cubic-bezier(.16,1,.3,1); }
+.cover:hover img { transform:scale(1.04); }
+.cover:focus-visible, .vid a:focus-visible, .vid button:focus-visible, #show button:focus-visible, #show a:focus-visible { outline:3px solid var(--mint); outline-offset:3px; }
+.cover .play { position:absolute; left:12px; bottom:12px; width:52px; height:52px; border-radius:50%; background:var(--cream); color:var(--navy); display:grid; place-items:center; transition:background .15s; }
+.cover:hover .play { background:var(--green); }
+.cover .play svg, .acts svg { width:20px; height:20px; fill:currentColor; }
+.cover .len { position:absolute; right:12px; bottom:12px; background:rgba(11,17,48,.82); border-radius:8px; padding:4px 8px; font-size:13px; font-weight:800; }
+.cover .own { position:absolute; left:12px; top:12px; background:var(--green); color:var(--navy); border-radius:8px; padding:4px 9px; font-size:12px; font-weight:800; }
+.vid h3 { margin:12px 0 2px; font-size:16px; font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+.vid p { margin:0 0 10px; font-size:13px; color:var(--muted); }
+.vid .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.vid .two > :only-child { grid-column:1 / -1; }
+.btn { border:0; background:var(--navy3); color:var(--cream); border-radius:12px; padding:11px 8px; font-size:14px; font-weight:800; text-align:center; text-decoration:none; }
+.btn:hover { background:var(--line); }
+.btn.main { background:var(--green); color:var(--navy); } .btn.main:hover { background:var(--mint); }
+#show { width:min(860px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); border:0; border-radius:24px; padding:0; background:var(--navy2); color:var(--cream); }
+#show::backdrop { background:rgba(8,12,36,.8); }
+#show .in { display:grid; grid-template-columns:auto 1fr; }
+#show video { height:min(78dvh, 720px); max-width:100%; aspect-ratio:9/16; background:#000; display:block; }
+#show .side { padding:28px 26px; display:flex; flex-direction:column; gap:10px; min-width:0; }
+#show h3 { margin:0; font-size:26px; font-weight:900; letter-spacing:-.6px; line-height:1.15; padding-right:44px; overflow-wrap:anywhere; }
+#show p { margin:0 0 10px; color:var(--muted); font-size:14px; }
+#show .btn { padding:14px; font-size:15px; }
+#show .close { position:absolute; right:14px; top:14px; width:40px; height:40px; border-radius:50%; border:0; background:var(--navy3); font-size:20px; line-height:1; z-index:1; }
+#show .sizes { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+#show .panel.open { max-height:40dvh; overflow:auto; }
+.making { background:var(--navy2); border-radius:18px; padding:18px 20px; margin-bottom:14px; }
+.making b { font-size:16px; } .making span { color:var(--muted); font-size:14px; }
+.making .stages { margin:14px 0 0; }
+@media (prefers-reduced-motion:reduce) { .cover img, .stages div.now { transition:none; animation:none; } .cover:hover img { transform:none; } }
+@media (max-width:700px) {
+  .grid { grid-template-columns:1fr 1fr; gap:22px 12px; } .vid .two { grid-template-columns:1fr; }
+  #show .in { grid-template-columns:1fr; } #show { overflow:auto; } #show video { width:100%; height:auto; max-height:58dvh; } #show .side { padding:20px; }
+}
 @media (max-width:640px) {
+  .top { flex-wrap:wrap; } .tabs { margin-left:0; width:100%; justify-content:space-between; }
   .top h1 { font-size:18px; } .tabs button { padding:8px 12px; font-size:13px; }
   .opt { grid-template-columns:1fr; } .bar .in { flex-direction:column; align-items:stretch; } .go { width:100%; }
 }
+.in-app .top { display:none; }
 </style>
 </head>
 <body>
+<script>if (window.top !== window) document.documentElement.classList.add("in-app");</script>
 <div class="wrap">
   <div class="top">
     <img src="/brand/tbn-logo-cream.png" alt="">
@@ -141,6 +186,8 @@ pre.pack { white-space:pre-wrap; font-size:13px; color:var(--cream); background:
     <div class="tabs">
       <button id="t-make" class="on">Make a video</button>
       <button id="t-mine">My videos<span class="count hidden" id="busy"></span></button>
+      <button onclick="location.href='/studio'">Edit a teaser</button>
+      <button onclick="location.href='/guide'">What it does</button>
     </div>
   </div>
 
@@ -152,6 +199,7 @@ pre.pack { white-space:pre-wrap; font-size:13px; color:var(--cream); background:
       <button class="kind" data-k="script"><div class="ic">✍️</div><b>From a script</b><small>Type it, it's voiced and animated. No filming.</small></button>
       <button class="kind" data-k="shorts"><div class="ic">✂️</div><b>Long video → shorts</b><small>One long talk becomes up to 4 shorts.</small></button>
       <button class="kind" data-k="workout"><div class="ic">💪</div><b>Workout</b><small>Gym clips cut to the beat, best reps only.</small></button>
+      <button class="kind" data-k="teaser"><div class="ic">🎵</div><b>Song teaser</b><small>Any footage + your song file. Cut on the beat, lyrics on screen, 15 s and 30 s.</small></button>
       <button class="kind" data-k="explainer"><div class="ic">📊</div><b>Explainer</b><small>Your voice over charts and big statements.</small></button>
     </div>
 
@@ -195,10 +243,13 @@ pre.pack { white-space:pre-wrap; font-size:13px; color:var(--cream); background:
 
   <!-- MINE -->
   <section id="mine" class="hidden">
-    <div id="jobs"><div class="empty">No videos yet. Make one and it shows up here.</div></div>
+    <div id="jobs"></div>
+    <div id="shelves"><div class="empty">Getting your videos…</div></div>
     <div class="tip" style="text-align:center;margin-top:20px">Tip: drop clips into <b>Movies → TBN Cut Inbox</b> (AirDrop works) and they're edited on their own.</div>
   </section>
 </div>
+
+<dialog id="show" aria-labelledby="show-name"><button class="close" aria-label="Close">✕</button><div class="in"></div></dialog>
 
 <div class="bar" id="bar">
   <div class="in">
@@ -215,7 +266,7 @@ async function api(path, body) {
   return r.json();
 }
 
-const FAV = ["tbn-house", "jack-roberts"];   // Rob's favourite styles show first
+const FAV = ["tbn-house", "jack-roberts"];   // favourite styles show first
 const S = { kind: "edit", folder: null, videos: [], pictures: [], picked: false, look: "tbn-house", voice: "9d0dd4cf", length: "", pace: "", music: false, only: "",
             cta: "", series: "", episode: "", colors: {} };
 let styles = [], showAll = false;
@@ -227,8 +278,9 @@ function tab(which) {
   $("make").classList.toggle("hidden", which !== "make");
   $("mine").classList.toggle("hidden", which !== "mine");
   $("bar").classList.toggle("hidden", which !== "make");
+  document.querySelector(".wrap").classList.toggle("wide", which === "mine");
   window.scrollTo(0, 0);
-  if (which === "mine") { lastHtml = ""; refresh(); }
+  if (which === "mine") { lastHtml = shelfKey = ""; refresh(); }
 }
 $("t-make").onclick = () => tab("make");
 $("t-mine").onclick = () => tab("mine");
@@ -346,15 +398,15 @@ function renderOpts() {
 }
 
 /* ---------- the page follows the state ---------- */
-const KIND = { edit: "Edit", script: "Script video", shorts: "Shorts", workout: "Workout", explainer: "Explainer" };
+const KIND = { edit: "Edit", script: "Script video", shorts: "Shorts", workout: "Workout", teaser: "Song teaser", explainer: "Explainer" };
 let lastKind = null;
 function render() {
   const script = S.kind === "script";
   $("s-folder").classList.toggle("hidden", script);
   $("s-script").classList.toggle("hidden", !script);
-  $("s-look").classList.toggle("hidden", script || S.kind === "workout");
+  $("s-look").classList.toggle("hidden", script || S.kind === "workout" || S.kind === "teaser");
   $("mix-row").classList.toggle("hidden", S.kind !== "edit");
-  $("folder-q").textContent = S.kind === "shorts" ? "Where's the long video?" : S.kind === "workout" ? "Where are the gym clips?" : "Where are the clips?";
+  $("folder-q").textContent = S.kind === "shorts" ? "Where's the long video?" : S.kind === "workout" ? "Where are the gym clips?" : S.kind === "teaser" ? "Where are the clips and the song file?" : "Where are the clips?";
   if (S.folder) {
     const nv = S.videos.length, np = (S.pictures || []).length;
     const count = [nv ? `${nv} video${nv > 1 ? "s" : ""}` : "", np ? `${np} picture${np > 1 ? "s" : ""}` : ""].filter(Boolean).join(" + ") || "nothing usable";
@@ -381,10 +433,10 @@ function render() {
     else if (!S.videos.length) { ready = false; why = "Add at least one video."; }
     const n = S.only ? "the matching clips" : `${S.videos.length || "your"} clip${S.videos.length === 1 ? "" : "s"}`;
     const what = S.kind === "edit" ? ($("combine").checked ? `<b>One video</b> from ${n}` : `<b>A short from each of ${n}</b>`)
-      : S.kind === "shorts" ? `<b>Up to 4 shorts</b> from ${n}` : S.kind === "workout" ? `<b>Workout video</b> from ${n}` : `<b>Explainer</b> from ${n}`;
+      : S.kind === "shorts" ? `<b>Up to 4 shorts</b> from ${n}` : S.kind === "workout" ? `<b>Workout video</b> from ${n}` : S.kind === "teaser" ? `<b>15 s + 30 s song teasers</b> from ${n}` : `<b>Explainer</b> from ${n}`;
     const focus = $("focus").value.trim();
     if (S.only && S.videos.length && !S.videos.some((v) => v.toLowerCase().includes(S.only.toLowerCase()))) { ready = false; why = `No file is named like "${esc(S.only)}". Clear "Only files named" under More options.`; }
-    say = what + (focus ? ` · about “${esc(focus)}”` : "") + (S.kind !== "workout" && lookName ? ` · ${esc(lookName)}` : "") + (S.length ? ` · ${S.length} s` : "");
+    say = what + (focus ? ` · about “${esc(focus)}”` : "") + (S.kind !== "workout" && S.kind !== "teaser" && lookName ? ` · ${esc(lookName)}` : "") + (S.length ? ` · ${S.length} s` : "");
   }
   $("sum").innerHTML = ready ? say : `<span class="err">${why}</span>`;
   $("go").disabled = !ready;
@@ -404,7 +456,7 @@ $("go").onclick = async () => {
     if (S.length) { set["target_seconds"] = +S.length; set["max_seconds"] = Math.round(+S.length * 1.3); }
     if (S.pace) set["pause_gap"] = { natural: 0.7, tight: 0.4, vtight: 0.28 }[S.pace];
     const mode = S.kind === "edit" && $("combine").checked ? "mix" : S.kind;
-    r = await api("/api/run", { folder: S.folder, template: S.kind === "workout" ? "tbn-house" : S.look, only: S.only.trim(), focus: $("focus").value.trim(), mode, set,
+    r = await api("/api/run", { folder: S.folder, template: S.kind === "workout" ? "tbn-house" : S.kind === "teaser" ? "music-teaser" : S.look, only: S.only.trim(), focus: $("focus").value.trim(), mode, set,
                                 series: S.series.trim(), episode: S.episode.trim() });
   }
   if (!r.ok) { $("sum").innerHTML = `<span class="err">${esc(r.error)}</span>`; $("go").disabled = false; return; }
@@ -417,10 +469,11 @@ const STAGES = {
   clip: [["Getting ready", /queued/], ["Listening to you", /transcrib/], ["Reading every line", /scoring|Gemma/], ["Picking the best story", /Qwen|story|choosing/],
          ["Adding captions and graphics", /rendering|plan|beats|scenes/], ["Final touches", /cover|pack|master/], ["Done", /done ->/]],
   script: [["Getting ready", /queued/], ["Recording the voice", /voice \d/], ["Timing every word", /timing/], ["Designing the scenes", /scenes/], ["Done", /done ->/]],
+  studio: [["Getting ready", /queued/], ["Saving your edit", /./], ["Done", /done|saved/]],
   rerender: [["Getting ready", /queued/], ["Re-rendering the text", /./], ["Done", /done|rendered/]],
 };
 function stageOf(j) {
-  const list = STAGES[j.kind === "script" ? "script" : j.kind === "rerender" ? "rerender" : "clip"];
+  const list = STAGES[j.kind === "script" ? "script" : ["rerender", "studio"].includes(j.kind) ? j.kind : "clip"];
   if (j.status === "done") return { list, i: list.length - 1 };
   const log = (j.log_tail || []).join("\n");
   let i = 0;
@@ -435,33 +488,68 @@ const TWEAKS = [["Shorter (30 s)", { max_seconds: 30 }], ["Longer (90 s)", { max
 
 function title(j) {
   if (j.kind === "script") return "Script video";
+  if (j.kind === "studio") return "Your edit · " + (j.only || "");
   if (j.kind === "rerender") return "Text fix · " + (j.only || "");
   const f = (j.folder || "").split("/").filter(Boolean).pop() || "";
-  return ({ mix: "One video", shorts: "Shorts", workout: "Workout", explainer: "Explainer" }[j.mode] || "Edit") + " · " + f + (j.focus ? " · " + j.focus : j.only ? " · " + j.only : "");
+  return ({ mix: "One video", shorts: "Shorts", workout: "Workout", teaser: "Song teaser", explainer: "Explainer" }[j.mode] || "Edit") + " · " + f + (j.focus ? " · " + j.focus : j.only ? " · " + j.only : "");
 }
-function outCard(j, o) {
-  const id = "o" + btoa(unescape(encodeURIComponent(o.file))).replace(/[^a-z0-9]/gi, "").slice(-16);
-  const f = encodeURIComponent(o.file);
-  const v = o.review ? `<div class="verdict">${o.review.verdict === "approve" ? "✓ Approved" : "↻ Sent back"}${o.review.note ? ": " + esc(o.review.note) : ""}</div>` : "";
-  const meta = o.seconds ? `<b>${o.seconds} s</b>${o.source_seconds ? ` from ${Math.round(o.source_seconds)} s of footage` : ""}` : "";
-  return `<div class="out">
-    <video src="${o.url}" controls preload="metadata" playsinline ${meta ? "" : `onloadedmetadata="this.nextElementSibling.innerHTML='<b>'+Math.round(this.duration)+' s</b>'"`}></video>
-    <div class="meta">${meta}</div>
-    <div class="acts">
-      <a class="primary" href="${o.url}" download>Download</a>
-      ${o.editable ? `<button onclick="openFix('${id}','${j.id}','${encodeURIComponent(o.work)}')">Fix text</button>` : ""}
-      <button onclick="toggle('r-${id}')">Redo</button>
-      <button onclick="sizes(this,'${f}')">Other sizes</button>
-      ${o.review && o.review.verdict === "approve" ? "" : `<button onclick="review('${j.id}','${f}','approve')">Approve</button>`}
-    </div>${v}
-    <div class="panel" id="fix-${id}"></div>
-    <div class="panel" id="r-${id}">
-      <div class="pills" style="margin-bottom:8px">${TWEAKS.map((t, i) => `<label class="pill" style="font-size:12px;padding:6px 10px"><input type="checkbox" value="${i}" style="accent-color:var(--green)"> ${t[0]}</label>`).join("")}</div>
-      <input type="text" placeholder="What should change?">
-      <button class="go" onclick="redo(this,'${j.id}','${f}')">Redo this video</button>
-    </div>
-  </div>`;
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+let videos = [], jobsNow = [], shelfKey = "";
+
+/* One card for each video; if there's an edit and a first version, the edit is on the card and the first version is inside. */
+function cards() {
+  const by = new Map();
+  videos.forEach((v) => by.set(v.key, [...(by.get(v.key) || []), v]));
+  return [...by.values()].map((all) => { const sorted = [...all].sort((a, b) => b.mine - a.mine || b.at - a.at); return { top: sorted[0], rest: sorted.slice(1) }; })
+    .sort((a, b) => b.top.at - a.top.at);
 }
+function card({ top: v }) {
+  return `<article class="vid">
+    <button class="cover" data-play="${esc(v.file)}" aria-label="Play ${esc(v.name)}"><img src="${esc(v.cover)}" alt="" loading="lazy" width="540" height="960">
+      ${v.mine ? '<span class="own">Your edit</span>' : ""}<span class="play">${PLAY}</span><span class="len">${clock(v.seconds)}</span></button>
+    <h3>${esc(v.name)}</h3><p>${ago(v.at)}</p>
+    <div class="two">${v.studio ? `<a class="btn main" href="/studio?work=${encodeURIComponent(v.studio)}">Edit</a>` : ""}<a class="btn" href="${esc(v.url)}" download="${esc(v.file.split("/").pop())}">Download</a></div>
+  </article>`;
+}
+async function shelves() {
+  try { videos = await api("/api/videos"); } catch (e) { return; }
+  const groups = new Map();
+  cards().forEach((c) => groups.set(c.top.group, [...(groups.get(c.top.group) || []), c]));
+  $("shelves").innerHTML = [...groups].map(([name, list]) => `<section class="shelf"><h2>${esc(name.replace(/^TBN-/, "").replaceAll("-", (m, i, all) => all[i - 1] === " " ? m : " "))}<small>${list.length} video${list.length > 1 ? "s" : ""}</small></h2>
+    <div class="grid">${list.map(card).join("")}</div></section>`).join("") || '<div class="empty">No videos yet. Make one and it shows up here.</div>';
+  document.querySelectorAll("[data-play]").forEach((b) => b.onclick = () => openVideo(b.dataset.play));
+}
+/* ---------- one video, big ---------- */
+const jobOf = (file) => jobsNow.find((j) => j.kind !== "studio" && j.kind !== "rerender" && j.outputs.some((o) => o.file === file));
+function openVideo(file) {
+  const v = videos.find((x) => x.file === file), others = videos.filter((x) => x.key === v.key && x !== v), job = jobOf(file), f = encodeURIComponent(file);
+  const box = $("show");
+  box.querySelector(".in").innerHTML = `<video src="${esc(v.url)}" poster="${esc(v.cover)}" controls autoplay playsinline></video>
+    <div class="side"><h3 id="show-name">${esc(v.name)}</h3><p>${v.mine ? "Your edit" : others.length ? "First version" : esc(v.group)} · ${clock(v.seconds)} · ${Math.round(v.size / 1e6)} MB · ${ago(v.at)}</p>
+      ${v.studio ? `<a class="btn main" href="/studio?work=${encodeURIComponent(v.studio)}">Edit</a>` : ""}
+      <a class="btn" href="${esc(v.url)}" download="${esc(file.split("/").pop())}">Download</a>
+      <button class="btn" data-do="sizes">Other sizes</button>
+      ${v.work && !v.studio ? '<button class="btn" data-do="fix">Fix text</button><div class="panel" id="fix-show"></div>' : ""}
+      ${job ? `<button class="btn" data-do="redo">Make it again</button><div class="panel" id="r-show">
+        <div class="pills" style="margin-bottom:8px">${TWEAKS.map((t, i) => `<label class="pill" style="font-size:12px;padding:6px 10px"><input type="checkbox" value="${i}" style="accent-color:var(--green)"> ${t[0]}</label>`).join("")}</div>
+        <input type="text" placeholder="What should change?" aria-label="What should change?"><button class="go">Make it again</button></div>
+        ${job.reviews?.[file]?.verdict === "approve" ? '<div class="verdict">✓ Approved</div>' : '<button class="btn" data-do="ok">Approve</button>'}` : ""}
+      <button class="btn" data-do="pack">Draft captions for posting</button><pre class="pack hidden"></pre>
+      ${others.map((o) => `<button class="btn" data-other="${esc(o.file)}">${o.mine ? "Watch your edit" : "Watch the first version"}</button>`).join("")}</div>`;
+  const on = (k, fn) => { const b = box.querySelector(`[data-do=${k}]`); if (b) b.onclick = () => fn(b); };
+  on("sizes", (b) => sizes(b, f));
+  on("fix", () => openFix("show", job?.id || "", encodeURIComponent(v.work)));
+  on("redo", () => toggle("r-show"));
+  on("ok", async (b) => { await review(job.id, f, "approve"); b.outerHTML = '<div class="verdict">✓ Approved</div>'; });
+  on("pack", (b) => showPack(b, encodeURIComponent(file.slice(0, file.lastIndexOf("/")))));
+  const again = box.querySelector("#r-show .go"); if (again) again.onclick = async () => { await redo(again, job.id, f); box.close(); };
+  box.querySelectorAll("[data-other]").forEach((b) => b.onclick = () => openVideo(b.dataset.other));
+  if (!box.open) box.showModal();
+}
+$("show").querySelector(".close").onclick = () => $("show").close();
+$("show").onclick = (e) => { if (e.target === $("show")) $("show").close(); };
+$("show").addEventListener("close", () => { $("show").querySelector(".in").innerHTML = ""; });
 function toggle(id) { $(id).classList.toggle("open"); }
 
 let lastHtml = "";
@@ -471,30 +559,19 @@ async function refresh() {
   const busy = jobs.filter((j) => j.status === "running" || j.status === "queued").length;
   $("busy").textContent = busy; $("busy").classList.toggle("hidden", !busy);
   if ($("mine").classList.contains("hidden")) return;
-  if (!jobs.length) return;
-  const html = jobs.map((j) => {
-    const st = stageOf(j);
-    const live = j.status === "running" || j.status === "queued";
-    const empty = j.status === "done" && !j.outputs.length;
-    const word = empty ? "Nothing made" : { running: "Working", queued: "Waiting", done: "Ready", failed: "Didn't finish", stopped: "Stopped" }[j.status] || j.status;
-    const probs = (j.failed_videos || []).map((l) => l.split("] ").pop());
-    const skipped = (j.skipped_videos || []).length;
-    return `<div class="job">
-      <div class="jh"><span class="badge ${empty ? "stopped" : j.status}">${word}</span><b>${esc(title(j))}</b><span class="when">${ago(j.finished || j.started || j.created)}</span></div>
-      ${live ? `<div class="stages">${st.list.slice(1).map((s, k) => `<div class="${k + 1 < st.i ? "done" : k + 1 === st.i ? "now" : ""}"></div>`).join("")}</div>
-        <div class="stage-name">${esc(st.list[st.i][0])}… <small>${j.status === "queued" ? "another video is ahead of this one" : "you can leave this page, it keeps going"}</small></div>` : ""}
-      ${j.status === "failed" ? `<div class="prob">Didn't work${probs.length ? ": " + esc(probs[0].replace(/^[^:]*FAILED\s*/, "").replace(/^workout:\s*/, "")) : ""}. Change it under Make a video and try again, or tell Claude.</div>` : ""}
-      ${j.status === "done" && !j.outputs.length ? `<div class="prob">${skipped ? "No clip here had anyone talking, so nothing was made." : "Finished, but no video came out."}</div>` : ""}
-      ${skipped && j.outputs.length ? `<div class="tip">${skipped} clip${skipped > 1 ? "s" : ""} skipped (too short or no one talking).</div>` : ""}
-      ${(live || j.status === "failed") && (j.log_tail || []).length ? `<details class="raw"><summary>Details</summary><pre>${esc(j.log_tail.join("\n"))}</pre></details>` : ""}
-      ${j.outputs.length ? `<div class="outs">${j.outputs.map((o) => outCard(j, o)).join("")}</div>` : ""}
-      ${j.outputs.length && j.out_dir ? `<button class="link" onclick="showPack(this,'${encodeURIComponent(j.out_dir)}')">Draft captions for posting</button><pre class="pack hidden"></pre>` : ""}
-    </div>`;
+  jobsNow = jobs;
+  const newest = jobs[0], shown = jobs.filter((j) => j.status === "running" || j.status === "queued" || (j === newest && (j.status === "failed" || (j.status === "done" && !j.outputs.length && !["studio", "rerender"].includes(j.kind)))));
+  const html = shown.map((j) => {
+    const st = stageOf(j), live = j.status === "running" || j.status === "queued";
+    const why = (j.failed_videos || []).map((l) => l.split("] ").pop().replace(/^[^:]*FAILED\s*/, "").replace(/^workout:\s*/, ""))[0];
+    return `<div class="making"><b>${esc(title(j))}</b><br>${live
+      ? `<span>${j.status === "queued" ? "Next in line" : esc(st.list[st.i][0]) + "… you can leave this page, it keeps going"}</span><div class="stages">${st.list.slice(1).map((s, k) => `<div class="${k + 1 < st.i ? "done" : k + 1 === st.i ? "now" : ""}"></div>`).join("")}</div>`
+      : `<div class="prob">${j.status === "failed" ? `Didn't work${why ? ": " + esc(why) : ""}. Change it under Make a video and try again, or tell Claude.` : (j.skipped_videos || []).length ? "No clip here had anyone talking, so nothing was made." : "Finished, but no video came out."}</div>`}
+      ${(j.log_tail || []).length ? `<details class="raw"><summary>Details</summary><pre>${esc(j.log_tail.join("\n"))}</pre></details>` : ""}</div>`;
   }).join("");
-  const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest(".panel");
-  const open = document.querySelector(".panel.open") || [...document.querySelectorAll("pre.pack")].some((p) => !p.classList.contains("hidden"));
-  const playing = [...document.querySelectorAll("video")].some((v) => !v.paused);
-  if (html !== lastHtml && !typing && !open && !playing) { $("jobs").innerHTML = html; lastHtml = html; }
+  if (html !== lastHtml && !document.querySelector("#jobs details[open]")) { $("jobs").innerHTML = html; lastHtml = html; }
+  const key = jobs.map((j) => j.id + j.status).join();  // the shelf only changes when a video starts or finishes
+  if (key !== shelfKey) { shelfKey = key; shelves(); }
 }
 
 async function openFix(id, jobId, work) {
@@ -542,7 +619,7 @@ async function sizes(btn, file) {
   btn.textContent = "Making the other sizes…"; btn.disabled = true;
   const r = await api("/api/export", { file: decodeURIComponent(file) });
   if (!r.ok) { btn.textContent = r.error; return; }
-  btn.outerHTML = r.files.map((f) => `<a href="${f.url}" download>${esc(f.name.match(/\[(.*)\]/)[1])}</a>`).join("");
+  btn.outerHTML = `<div class="sizes">${r.files.map((f) => `<a class="btn" href="${f.url}" download>${esc(f.name.match(/\[(.*)\]/)[1])}</a>`).join("")}</div>`;
 }
 async function showPack(btn, dir) {
   const pre = btn.nextElementSibling;
@@ -572,6 +649,9 @@ async function redo(btn, jobId, file) {
 
 loadStyles().then(render);
 render();
+document.querySelector(`.kind[data-k="${CSS.escape(new URLSearchParams(location.search).get("kind") || "none")}"]`)?.click();
+tab(location.hash === "#videos" ? "mine" : "make");
+window.addEventListener("hashchange", () => tab(location.hash === "#videos" ? "mine" : "make"));
 refresh();
 setInterval(refresh, 2500);
 </script>

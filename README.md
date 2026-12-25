@@ -57,3 +57,11 @@ For a client film that needs **real recorded** sound — foley, ambience, a lice
 credits — use the `real-sound` agent skill (installed in `~/.claude/skills/real-sound`), which sources from
 Freesound / Mixkit with licence checks and mixes to picture. earshot is how any of it gets verified: never
 say a soundtrack works without an earshot reading behind it.
+
+## The Mac app
+
+`app/scripts/make-app.sh` builds **TBN Cut.app** into your own Applications folder (needs Apple's command line tools). It opens the editor, My videos and a Claude chat in one window, starts the engine by itself, and closes it on quit unless a video is still being made. Run the script again if you move this folder. macOS asks once per build whether it may use your drives: the clips are there, so press Allow.
+
+- **Claude chat** runs your own Claude Code with TBN Cut's buttons and nothing else. It sends your messages, the words and the shot descriptions, never the videos.
+- **Saving** always waits for your click.
+- **From Claude Code:** `claude mcp add -s user tbn-cut -e PYTHONPATH="$PWD" -- ~/.ai-video-editor/venv/bin/python -m tbncut.mcp`. The app has to be open.

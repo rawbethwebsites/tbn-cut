@@ -3,3 +3,4 @@ httpx==0.28.1
 numpy==2.0.2
 opencv-python-headless==5.0.0.93
 pillow==11.3.0
+av>=12,<14  # faster-whisper 1.2.1 needs av.open(metadata_errors=), removed in PyAV 14

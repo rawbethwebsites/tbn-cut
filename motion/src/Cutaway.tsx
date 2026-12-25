@@ -1,6 +1,6 @@
 /**
  * Coded cutaways: full-screen animations that replace a shot's picture while the speaker's voice carries on
- *  (any part where he is smoking becomes motion graphics). Rendered silent, then spliced into
+ *  (moments you choose become motion graphics). Rendered silent, then spliced into
  * cut.mp4 by tbncut/cutaway.py, so the captions and graphics still go on top.
  * Everything sits between y 560 and y 1450: the hook lives above it, the captions below.
  */

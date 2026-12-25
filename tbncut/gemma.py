@@ -16,7 +16,9 @@ OLLAMA = "http://127.0.0.1:11434/api/chat"
 MODEL = os.environ.get("TBN_CUT_VISION_MODEL", "gemma4-uncensored-vision")  # install.sh sets this on other machines
 
 
-STATE = {"down": False}  # set when Ollama is too busy to answer; later calls in the run skip straight to defaults
+# Ollama holds ~100 MB more per picture (12 GB after a long run on an 18 GB Mac), so the model is reloaded this often.
+PICTURES_PER_LOAD = 20
+STATE = {"down": False, "pictures": 0}  # down: set when Ollama is too busy to answer; later calls in the run skip straight to defaults
 
 
 def ask(prompt: str, images: list[bytes] | None = None, schema: dict | None = None, timeout: int = 180) -> dict:
@@ -27,6 +29,11 @@ def ask(prompt: str, images: list[bytes] | None = None, schema: dict | None = No
         msg["images"] = [base64.b64encode(b).decode() for b in images]
     body = {"model": MODEL, "stream": False, "think": False, "messages": [msg],
             "options": {"temperature": 0.2}, "format": schema or "json"}
+    if images:
+        STATE["pictures"] += len(images)
+        if STATE["pictures"] >= PICTURES_PER_LOAD:
+            body["keep_alive"] = 0  # answer, then unload and give the memory back
+            STATE["pictures"] = 0
     req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -54,10 +61,11 @@ def frames(video: Path, out_dir: Path, every: float = 2.0, width: int = 256) -> 
 
 
 def _sheet(paths: list[Path]) -> bytes:
-    """3x3 grid with a big number on each cell so Gemma can refer to them."""
+    """Grid, 3 across, with a big number on each cell so Gemma can refer to them. Only as many rows as there are
+    frames: it took empty black rows for something blocking the picture."""
     ims = [Image.open(p).convert("RGB") for p in paths]
     w, h = ims[0].size
-    sheet = Image.new("RGB", (w * 3, h * 3), "black")
+    sheet = Image.new("RGB", (w * 3, h * -(-len(ims) // 3)), "black")
     d = ImageDraw.Draw(sheet)
     for i, im in enumerate(ims):
         x, y = (i % 3) * w, (i // 3) * h

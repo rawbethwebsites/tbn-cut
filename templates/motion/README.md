@@ -28,8 +28,8 @@ A `window` scene needs a picture or screen recording in the job folder: `{"kind"
 
 | Template | Made by | Look |
 |---|---|---|
-| classic | claude | original springy words, counting numbers, fades |
-| cds-os | claude | cdsigrl.org: mask-rise letters, gauge, shutters, genie windows, grid |
-| boot-calm | claude | cds-os letters and gauge, slower, fades |
-| punchy | claude | fast spring words, shutters, genie windows |
+| classic | tbn | original springy words, counting numbers, fades |
+| cds-os | tbn | cdsigrl.org: mask-rise letters, gauge, shutters, genie windows, grid |
+| boot-calm | tbn | cds-os letters and gauge, slower, fades |
+| punchy | tbn | fast spring words, shutters, genie windows |
 | warm-kitchen | gemma | gentle spring words, soft grid, slow fades (food brands) |

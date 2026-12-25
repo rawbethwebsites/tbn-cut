@@ -1,0 +1,34 @@
+{
+  "name": "Music teaser",
+  "about": "Song teasers from any footage (music video, studio, BTS, live): finds the hook of the song, cuts on the beat (faster where the song hits harder), picks the best-looking moments across every clip, and puts the sung lyrics on screen. The song is the only sound. Makes a 15 s and a 30 s version.",
+  "width": 1080,
+  "height": 1920,
+  "zoom": {"mode": "cut", "cycle": [1.0, 1.08, 1.0, 1.15]},
+  "captions": {"on": false},
+  "renderer": "remotion",
+  "style": {
+    "accent": "#FF3D7F",
+    "ink": "#0B0B10",
+    "font": "Poppins",
+    "captionSize": 78,
+    "captionY": 0.72,
+    "maxWords": 3,
+    "progressBar": false,
+    "uppercase": true,
+    "captionMode": "fixed",
+    "sfx": false,
+    "music": ""
+  },
+  "teaser": {
+    "lengths": [15, 30],
+    "beats_per_bar": 4,
+    "fast_beats": 2,
+    "slow_beats": 4,
+    "burst_flashes": 4,
+    "lyrics": true,
+    "match_colours": true,
+    "check_shots": true
+  },
+  "track_face": true,
+  "grade": {}
+}

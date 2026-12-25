@@ -48,6 +48,23 @@ def _job(jid: str) -> dict | None:
     return next((j for j in _jobs if j["id"] == jid), None)
 
 
+def _start_save(work: Path) -> str:
+    """Queues the simple editor's finished video. Gives back the job's id."""
+    job = {"id": uuid.uuid4().hex[:8], "kind": "studio", "work": str(work), "folder": str(work.parent.parent),
+           "template": "music-teaser", "only": work.parent.name, "set": {}, "note": "your edit",
+           "status": "queued", "created": time.time(), "reviews": {}}
+    with _lock:
+        _jobs.append(job)
+        _queue.append(job["id"])
+        _save()
+    return job["id"]
+
+
+def _job_status(jid: str) -> str:
+    with _lock:
+        return (_job(jid) or {}).get("status", "")
+
+
 def _worker():
     while True:
         with _lock:
@@ -59,6 +76,8 @@ def _worker():
         out_dir = OUTPUT / ("scripts" if job.get("kind") == "script" else Path(job["folder"]).name)
         if job.get("kind") == "rerender":  # text fix: only the captions/graphics layer
             cmd = [PY, "-m", "tbncut.motion", "rerender", job["work"]]
+        elif job.get("kind") == "studio":  # the simple editor's finished video
+            cmd = [PY, "-m", "tbncut.studio", "save", job["work"]]
         elif job.get("kind") == "script":  # text to a voiced explainer, no footage
             cmd = [PY, "-m", "tbncut.script", job["script_file"], "--voice", job.get("voice") or "default",
                    "--series", job.get("series") or "THE BOOST NATION", "--episode", job.get("episode") or "",
@@ -82,6 +101,8 @@ def _worker():
                 cmd += ["--explainer"] + (["--series", job["series"]] if job.get("series") else []) + (["--episode", job["episode"]] if job.get("episode") else [])
             elif mode == "workout":
                 cmd += ["--workout"]
+            elif mode == "teaser":
+                cmd += ["--teaser"]
             for k, v in (job.get("set") or {}).items():
                 cmd += ["--set", f"{k}={json.dumps(v) if not isinstance(v, str) else v}"]
         log = OUTPUT / f"_job-{jid}.log"
@@ -164,13 +185,14 @@ def _inbox_watcher():
 
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
+MUSIC_EXT = {".mp3", ".wav", ".m4a", ".aac", ".flac"}
 PICKS = OUTPUT / "_picks"
 
 
 def pick_files() -> list[str]:
     """Native macOS file picker: several videos and pictures at once (cmd-click), no folder needed."""
-    r = subprocess.run(["osascript", "-e", 'set fs to choose file with prompt "Pick your videos and pictures" '
-                        'of type {"public.movie", "public.image"} with multiple selections allowed',
+    r = subprocess.run(["osascript", "-e", 'set fs to choose file with prompt "Pick your videos and pictures (and the song, for a teaser)" '
+                        'of type {"public.movie", "public.image", "public.audio"} with multiple selections allowed',
                         "-e", 'set out to ""', "-e", 'repeat with f in fs', "-e", 'set out to out & POSIX path of f & linefeed',
                         "-e", 'end repeat', "-e", 'return out'], capture_output=True, text=True)
     return [l for l in r.stdout.splitlines() if l.strip()]
@@ -186,7 +208,7 @@ def gather(paths: list[Path], name: str = "") -> Path:
     d.mkdir(parents=True, exist_ok=True)
     for p in paths:
         ext = p.suffix.lower()
-        if ext in VIDEO_EXT or ext in IMAGE_EXT:
+        if ext in VIDEO_EXT or ext in IMAGE_EXT or ext in MUSIC_EXT:  # the song rides along for teasers
             (d / p.name).symlink_to(p.resolve())
         elif ext in (".heic", ".heif"):
             subprocess.run(["sips", "-s", "format", "jpeg", str(p), "--out", str(d / (p.stem + ".jpg"))], capture_output=True)
@@ -229,15 +251,70 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(n) or b"{}")
 
+    def _from_here(self) -> bool:
+        """Only TBN Cut's own pages and programs on this Mac: another website open in the browser must not press its buttons."""
+        here = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") in here and (not origin or origin.removeprefix("http://") in here):
+            return True
+        self._json({"ok": False, "error": "Not allowed."}, 403)
+        return False
+
+    def _chat(self, route: str, b: dict):
+        from . import chat, studio
+        try:
+            if route == "/api/chat/send":
+                chat.send(b.get("text") or "", b.get("work") or "")
+            elif route == "/api/chat/stop":
+                chat.stop()
+            elif route == "/api/chat/new":
+                chat.new()
+            elif route == "/api/save/ask":
+                work = studio.teaser_folder(str(b.get("work") or ""))
+                chat.ask_save(work, studio.view(work)["seconds"])
+            elif route == "/api/save/answer":
+                chat.answer_save(str(b.get("id") or ""), b.get("yes") is True, _start_save)
+            else:
+                return self._json({"ok": False, "error": "Not found."}, 404)
+        except (chat.ChatError, studio.EditError) as e:
+            return self._json({"ok": False, "error": str(e)}, 400)
+        self._json({"ok": True})
+
     def do_GET(self):
+        if not self._from_here():
+            return
         u = urlparse(self.path)
+        if u.path in ("/app", "/guide"):
+            return self._send(200, (ROOT / "tbncut" / f"{u.path[1:]}.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path == "/api/chat":
+            from . import chat, studio
+            return self._json(chat.view(_job_status, lambda w: studio.for_screen(Path(w)).get("saved") or ""))
         if u.path == "/":
             return self._send(200, (ROOT / "tbncut" / "dashboard.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path == "/studio":
+            return self._send(200, (ROOT / "tbncut" / "studio.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path in ("/api/studio/teasers", "/api/studio/open", "/api/studio/live"):
+            from . import studio
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            if u.path.endswith("live") and q.get("work"):
+                from . import chat
+                chat.looking_at(q["work"])
+            return self._json(*studio.answer(u.path.rsplit("/", 1)[1], q))
+        if u.path == "/api/studio/job":
+            with _lock:
+                job = _job(parse_qs(u.query).get("id", [""])[0])
+            return self._json({"ok": bool(job), "status": (job or {}).get("status", "")})
         if u.path == "/api/templates":
             return self._json(templates())
         if u.path == "/api/jobs":
             with _lock:
                 return self._json([job_view(j) for j in reversed(_jobs[-30:])])
+        if u.path == "/api/videos":
+            from . import videos
+            with _lock:
+                busy = {j.get("only", "") for j in _jobs if j["status"] in ("queued", "running")}
+            media = lambda f: "/media?path=" + quote(f)
+            return self._json([{**v, "url": media(v["file"]), "cover": media(v["cover"])} for v in videos.finished(busy)])
         if u.path == "/api/folder":
             return self._json(folder_info(parse_qs(u.query).get("path", [""])[0]))
         if u.path == "/api/text":
@@ -288,6 +365,8 @@ class H(BaseHTTPRequestHandler):
         self._send(206 if rng else 200, data, mimetypes.guess_type(p.name)[0] or "video/mp4", extra)
 
     def do_POST(self):
+        if not self._from_here():
+            return
         u = urlparse(self.path)
         if u.path == "/api/upload":  # one dropped file per request, streamed to disk
             q = parse_qs(u.query)
@@ -309,6 +388,18 @@ class H(BaseHTTPRequestHandler):
                 (d / name).unlink()
             return self._json(folder_info(str(d)))
         b = self._body()
+        if u.path.startswith(("/api/chat/", "/api/save/")):
+            return self._chat(u.path, b)
+        if u.path == "/api/studio/change":
+            from . import studio
+            return self._json(*studio.answer("change", b))
+        if u.path == "/api/studio/save":
+            from . import studio
+            try:
+                work = studio.teaser_folder(str(b.get("work") or ""))
+            except studio.EditError as e:
+                return self._json({"ok": False, "error": str(e)}, 400)
+            return self._json({"ok": True, "job": _start_save(work)})
         if u.path == "/api/pick-folder":
             path = pick_folder()
             return self._json(folder_info(path) if path else {"ok": False, "error": "No folder picked."})
@@ -389,6 +480,8 @@ def main():
         if j["status"] in ("queued", "running"):
             j["status"] = "stopped"
     _save()
+    from . import chat
+    chat.load()
     threading.Thread(target=_worker, daemon=True).start()
     threading.Thread(target=_inbox_watcher, daemon=True).start()
     print(f"TBN Cut dashboard on http://127.0.0.1:{PORT}", flush=True)

@@ -51,8 +51,11 @@ def sentences(words: list[dict], max_pause: float = 1.2) -> list[dict]:
     return sents
 
 
-def parts(sent: dict, trim: float = 0.45, min_part: float = 1.0, pad: float = 0.08) -> list[dict]:
-    """Pieces of one sentence with long pauses cut out. Pieces under min_part are merged."""
+def parts(sent: dict, trim: float = 0.45, min_part: float = 1.0, pad: float = 0.08,
+          pad_out: float | None = None) -> list[dict]:
+    """Pieces of one sentence with long pauses cut out. Pieces under min_part are merged.
+    pad is the breath kept before a piece; pad_out (default: pad) after it, so the last word can ring out."""
+    pad_out = pad if pad_out is None else pad_out
     groups, cur = [], [sent["words"][0]]
     for w in sent["words"][1:]:
         if w["s"] - cur[-1]["e"] > trim:
@@ -75,7 +78,7 @@ def parts(sent: dict, trim: float = 0.45, min_part: float = 1.0, pad: float = 0.
             j = i - 1 if span(groups[i - 1]) <= span(groups[i + 1]) else i + 1
         lo, hi = min(i, j), max(i, j)
         groups[lo:hi + 1] = [groups[lo] + groups[hi]]
-    return [{"cs": max(0.0, g[0]["s"] - pad), "ce": g[-1]["e"] + pad, "s": g[0]["s"], "e": g[-1]["e"],
+    return [{"cs": max(0.0, g[0]["s"] - pad), "ce": g[-1]["e"] + pad_out, "s": g[0]["s"], "e": g[-1]["e"],
              "words": g, "text": " ".join(w["w"] for w in g)} for g in groups]
 
 
@@ -200,7 +203,8 @@ def to_parts(chosen: list[dict], tpl: dict) -> list[dict]:
     out = []
     min_cut = tpl.get("min_cut", 1.0)
     for k, s in enumerate(_glue(chosen)):
-        for p in parts(s, trim=tpl.get("pause_gap", 0.45), min_part=min_cut):
+        for p in parts(s, trim=tpl.get("pause_gap", 0.45), min_part=min_cut,
+                       pad=tpl.get("cut_pad_in", 0.08), pad_out=tpl.get("cut_pad_out")):
             out.append({**p, "src": s.get("src", 0), "sent": k, "score": s.get("score")})
     # Last rule: no piece under min_cut plays on its own. Join it to the neighbour it follows in the raw
     # clip (keeping the pause between), or drop it if it stands alone (a tiny stray sentence).

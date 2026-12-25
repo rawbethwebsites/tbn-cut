@@ -7,7 +7,7 @@ ROOT="$(pwd)"
 HOME_DIR="$HOME/.ai-video-editor"
 VENV="$HOME_DIR/venv"
 ENV_FILE="$HOME/.tbn-cut.env"
-# Open models from the Ollama library (Rob's own machine uses his local fine-tunes instead).
+# Open models from the Ollama library.
 VISION_MODEL="${TBN_CUT_VISION_MODEL:-qwen3.5:9b}"
 EDITOR_MODEL="${TBN_CUT_EDITOR_MODEL:-$VISION_MODEL}"
 

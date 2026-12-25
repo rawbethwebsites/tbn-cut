@@ -1,0 +1,72 @@
+{
+  "name": "TBN promo",
+  "about": "Brand promo from talking-head takes: slow eased push-in / pull-out on every cut so a locked-off shot moves, loose cuts that let each word finish, one steady caption spot below the body, and only small keyword and stat pills up in the sky (no hook title or list cards over the face).",
+  "max_seconds": 60,
+  "width": 1080,
+  "height": 1920,
+  "zoom": {
+    "mode": "smooth",
+    "amount": 1.12
+  },
+  "captions": {
+    "on": true,
+    "words": 3,
+    "font": "arial-black",
+    "size": 92,
+    "color": "#FFFFFF",
+    "highlight": "#8DECB4",
+    "outline": 7,
+    "outline_color": "#000000",
+    "uppercase": true,
+    "y": 0.7
+  },
+  "renderer": "remotion",
+  "style": {
+    "accent": "#41B06E",
+    "ink": "#141E46",
+    "font": "Poppins",
+    "captionSize": 60,
+    "captionY": 0.8,
+    "maxWords": 3,
+    "progressBar": true,
+    "uppercase": true,
+    "graphicsAt": "top",
+    "captionMode": "fixed",
+    "sfx": true,
+    "music": "",
+    "transition": "punch"
+  },
+  "motion": {
+    "hook": false,
+    "per_minute": 5,
+    "min_gap": 4,
+    "cutaway_every": 0,
+    "types": [
+      "keyword",
+      "stat"
+    ],
+    "max_gap": 6
+  },
+  "pause_gap": 0.8,
+  "min_cut": 1.0,
+  "target_seconds": 50,
+  "broll": {
+    "on": false,
+    "every": 8,
+    "length": 2.2
+  },
+  "workout": {
+    "seconds": 30,
+    "beats_per_cut": 4,
+    "bpm": 124,
+    "room_sound": 0.12
+  },
+  "cut_pad_in": 0.15,
+  "cut_pad_out": 0.32,
+  "grade": {},
+  "graphics_behind": true,
+  "audio": {
+    "clean": true,
+    "denoise": false
+  }
+}

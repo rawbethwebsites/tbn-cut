@@ -1,8 +1,9 @@
 import { Audio, Video } from "@remotion/media";
-import { AbsoluteFill, CalculateMetadataFunction, Composition, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, CalculateMetadataFunction, Composition, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { BeatView } from "./Beats";
 import { Captions } from "./Captions";
 import { CutFx } from "./Motion";
+import { Chapters, EndCardView } from "./Chapters";
 import { Beat, defaultStyle, EditProps } from "./types";
 import { interpolate, Easing } from "remotion";
 
@@ -66,7 +67,7 @@ const camAt = (cam: EditProps["cam"], t: number) => {
   return { z: c.z[0] + (c.z[1] - c.z[0]) * k, x: c.x[0] + (c.x[1] - c.x[0]) * k, y: c.y[0] + (c.y[1] - c.y[0]) * k };
 };
 
-export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face, cuts, cam }) => {
+export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face, cuts, cam, person, chapters, endcard }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -118,17 +119,22 @@ export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face,
       </AbsoluteFill>
     );
   }
+  // The footage's camera: slow moves, the emphasis push while a key word or stat is up, and the cut effect.
+  // The speaker cutout (person) goes through the very same camera so it stays locked to the footage.
+  const push = 1 + 0.06 * Math.max(0, ...beats.filter((b) => ["keyword", "stat", "quote"].includes(b.type)).map((b) =>
+    t < b.s || t > b.e + 0.4 ? 0 : t < b.e ? Math.min(1, (t - b.s) / Math.max(0.5, b.e - b.s)) : 1 - (t - b.e) / 0.4));
+  const camera = (child: React.ReactNode) => (
+    <AbsoluteFill style={{ transform: `translate(${camAt(cam, t).x}px, ${camAt(cam, t).y}px) scale(${camAt(cam, t).z})` }}>
+      <AbsoluteFill style={{ transform: `scale(${push})` }}>
+        <CutFx cuts={cuts ?? []} kind={style.transition ?? "punch"}>{child}</CutFx>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
   return (
     <AbsoluteFill style={{ background: "black" }}>
-      {/* emphasis push: the camera leans in while a key word or stat is on screen */}
-      <AbsoluteFill style={{ transform: `translate(${camAt(cam, t).x}px, ${camAt(cam, t).y}px) scale(${camAt(cam, t).z})` }}>
-      <AbsoluteFill style={{ transform: `scale(${1 + 0.06 * Math.max(0, ...beats.filter((b) => ["keyword", "stat", "quote"].includes(b.type)).map((b) =>
-          t < b.s || t > b.e + 0.4 ? 0 : t < b.e ? Math.min(1, (t - b.s) / Math.max(0.5, b.e - b.s)) : 1 - (t - b.e) / 0.4))})` }}>
-        <CutFx cuts={cuts ?? []} kind={style.transition ?? "punch"}>
-          <Video name="Cut" src={staticFile(video)} />
-        </CutFx>
-      </AbsoluteFill>
-      </AbsoluteFill>
+      {camera(<Video name="Cut" src={staticFile(video)} />)}
+      {/* giant section words: behind the speaker cutout when there is one */}
+      {chapters?.length ? <Chapters chapters={chapters} /> : null}
       {beats.map((b, i) => {
         const from = Math.round(b.s * fps);
         const dur = Math.max(10, Math.round((b.e - b.s) * fps));
@@ -142,6 +148,9 @@ export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face,
           </Sequence>
         );
       })}
+      {/* graphics behind the speaker: her cutout sits over every graphic, under the captions
+          (hidden during full-screen cutaways, which are meant to cover the shot) */}
+      {person && !inCutaway ? camera(<OffthreadVideo name="Person" src={staticFile(person)} transparent muted />) : null}
       <Captions
         words={words}
         style={style}
@@ -155,6 +164,11 @@ export const TBNEdit: React.FC<EditProps> = ({ video, words, beats, style, face,
       />
       {style.progressBar ? <ProgressBar color={style.accent} /> : null}
       {style.sfx !== false ? <EditSounds cuts={cuts ?? []} /> : null}
+      {endcard ? (
+        <Sequence name="end card" from={Math.round(endcard.s * fps)}>
+          <EndCardView card={endcard} />
+        </Sequence>
+      ) : null}
     </AbsoluteFill>
   );
 };

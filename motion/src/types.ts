@@ -1,4 +1,4 @@
-export type Word = { w: string; s: number; e: number; br?: boolean; y?: number };
+export type Word = { w: string; s: number; e: number; br?: boolean; y?: number; c?: string }; // c: this word's own accent (song teasers: matched to the shot)
 
 export type Beat = { sfx?: string } & (
   | { type: "hook"; s: number; e: number; text: string }
@@ -45,6 +45,9 @@ export type EditProps = {
   width?: number; // output size, default 1080x1920
   height?: number;
   cam?: { s: number; e: number; z: [number, number]; x: [number, number]; y: [number, number] }[]; // slow camera moves over the footage (scale, px offsets)
+  chapters?: import("./Chapters").Chapter[]; // giant section words behind the speaker
+  endcard?: import("./Chapters").EndCard; // animated brand end card from endcard.s
+  person?: string; // speaker cutout with alpha (file inside public/): drawn over the graphics, under the captions
   cuts?: number[]; // seconds where one cut ends and the next begins // band the speaker's face fills (0-1 of height)
 };
 

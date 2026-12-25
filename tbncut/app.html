@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TBN Cut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root { --desk:#0B1130; --rail:#0E163C; --panel:#141E46; --key:#24326B; --key-hover:#2E3C78; --green:#41B06E; --mint:#8DECB4; --cream:#FFF5E0; --muted:#A9B2D6; --bad:#FF9A8D; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--desk); color:var(--cream); font:500 14px/1.45 Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased;
+  display:grid; grid-template:minmax(0, 1fr) / 84px 312px minmax(0, 1fr); overflow:hidden; }
+body.no-chat { grid-template-columns:84px 0 minmax(0, 1fr); }
+body.no-chat .chat { display:none; }
+button, textarea { font:inherit; color:inherit; } button { cursor:pointer; border:0; }
+:focus-visible { outline:3px solid var(--mint); outline-offset:2px; }
+nav { background:var(--rail); padding:12px 8px; display:flex; flex-direction:column; gap:6px; }
+nav button { background:none; padding:11px 2px 9px; border-radius:14px; font-size:12px; line-height:1.25; font-weight:700; color:var(--muted); }
+nav button:hover { background:var(--panel); color:var(--cream); }
+nav button[aria-pressed=true] { background:var(--key); color:var(--mint); }
+nav svg { width:24px; height:24px; display:block; margin:0 auto 5px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#t-guide { margin-top:auto; position:relative; } #t-guide.news::before { content:""; position:absolute; top:8px; right:16px; width:10px; height:10px; border-radius:50%; background:var(--green); }
+.chat { grid-column:2; background:var(--panel); display:flex; flex-direction:column; min-height:0; min-width:0; }
+.chat header { display:flex; align-items:baseline; justify-content:space-between; padding:18px 18px 8px; }
+.chat h2 { margin:0; font-size:20px; font-weight:900; letter-spacing:-.4px; }
+.link { background:none; padding:4px; color:var(--mint); font-size:13px; font-weight:700; }
+.link:hover { text-decoration:underline; }
+#log { flex:1; overflow-y:auto; padding:8px 18px 14px; display:flex; flex-direction:column; gap:12px; }
+#log > :first-child { margin-top:auto; }
+.me { align-self:flex-end; max-width:88%; background:var(--cream); color:var(--panel); border-radius:16px 16px 4px 16px; padding:10px 13px; font-weight:600; white-space:pre-wrap; overflow-wrap:anywhere; }
+.text { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.did { color:var(--mint); font-weight:700; font-size:13px; }
+.did + .did { margin-top:-8px; }
+.problem { color:var(--bad); font-weight:600; overflow-wrap:anywhere; }
+.busy { color:var(--muted); font-weight:600; }
+.busy::after { content:""; display:inline-block; width:8px; height:8px; margin-left:8px; border-radius:50%; background:var(--green); animation:beat 1s ease-in-out infinite; }
+@keyframes beat { 50% { opacity:.25; } }
+.start b { display:block; font-size:22px; line-height:1.15; font-weight:900; letter-spacing:-.5px; margin-bottom:6px; }
+.start p { margin:0 0 12px; color:var(--muted); }
+.try { display:block; width:100%; text-align:left; background:var(--key); border-radius:12px; padding:11px 13px; font-weight:700; margin-bottom:8px; }
+.try:hover { background:var(--key-hover); }
+#ask { margin:0 18px 4px; background:var(--key); border-radius:16px; padding:14px; }
+#ask b { display:block; font-size:16px; margin-bottom:3px; } #ask span { color:#C5CCE8; font-size:13px; overflow-wrap:anywhere; }
+#ask div { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+#ask button, #ask a { text-align:center; padding:11px 8px; border-radius:11px; font-weight:800; background:var(--panel); color:var(--cream); text-decoration:none; }
+#ask .yes { background:var(--green); color:var(--desk); } #ask .yes:hover { background:var(--mint); }
+form { margin:14px; background:var(--desk); border-radius:14px; display:flex; align-items:flex-end; padding:6px; border:2px solid transparent; }
+form:focus-within { border-color:var(--green); }
+#text:focus-visible { outline:0; }
+textarea { flex:1; min-width:0; background:none; border:0; outline:0; resize:none; padding:9px 8px; height:40px; max-height:140px; font-weight:600; }
+textarea::placeholder { color:var(--muted); }
+#go { width:40px; height:40px; border-radius:11px; background:var(--green); color:var(--desk); display:grid; place-items:center; }
+#go:hover { background:var(--mint); }
+#go svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+iframe { grid-column:3; border:0; width:100%; height:100%; background:var(--desk); }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+[hidden] { display:none !important; }
+@media (max-width:1040px) { body { grid-template-columns:72px 272px minmax(0, 1fr); } }
+@media (max-width:760px) { body, body.no-chat { grid-template:minmax(0, 1fr) auto / 1fr; } iframe { grid-area:1/1; } .chat { grid-area:1/1; z-index:1; }
+  nav { grid-row:2; flex-direction:row; } nav button { flex:1; } #t-guide { margin:0; } }
+@media (prefers-reduced-motion:reduce) { .busy::after { animation:none; } }
+</style>
+</head>
+<body>
+<nav aria-label="TBN Cut">
+  <button id="t-edit" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Edit</button>
+  <button id="t-videos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>My videos</button>
+  <button id="t-new" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New video</button>
+  <button id="t-guide" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg>What it does</button>
+  <button id="t-chat" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg>Claude</button>
+</nav>
+<section class="chat" aria-label="Ask Claude">
+  <header><h2>Ask Claude</h2><button class="link" id="fresh">New chat</button></header>
+  <div id="log" aria-live="polite"></div>
+  <div id="ask" role="alertdialog" aria-labelledby="ask-title" hidden></div>
+  <form id="form"><label class="sr" for="text">Tell Claude what to change</label>
+    <textarea id="text" rows="1" maxlength="4000" placeholder="Tell Claude what to change"></textarea>
+    <button id="go" aria-label="Send"></button></form>
+</section>
+<iframe id="page" title="Editor"></iframe>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+async function api(path, body) {
+  try { return await (await fetch("/api/" + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {})).json(); }
+  catch (e) { return { ok: false, error: "TBN Cut isn't answering. Close it and open it again." }; }
+}
+const IDEAS = ["Make the biggest beat hit harder", "Make it look like night", "Swap the last shot"];
+const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>', SQUARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z" fill="currentColor"/></svg>';
+let S = { messages: [], busy: false, ask: null }, drawn = "", asked = "", lastEdit = "/studio", busySince = 0;
+
+/* ---------- pages ---------- */
+const PAGES = { edit: () => lastEdit, videos: () => "/#videos", new: () => "/#new", guide: () => "/guide" };
+const NEWS = "2026-12-24";  // the newest date on the guide page: a new one puts a dot on "What it does"
+const seen = () => { try { return localStorage.getItem("tbncut-guide") || ""; } catch (e) { return NEWS; } };
+function mark() {
+  const at = $("page").contentWindow.location, now = at.pathname === "/studio" ? "edit" : at.pathname === "/guide" ? "guide" : at.hash === "#videos" ? "videos" : "new";
+  if (now === "edit") lastEdit = at.pathname + at.search;
+  if (now === "guide") try { localStorage.setItem("tbncut-guide", NEWS); } catch (e) { /* the dot stays */ }
+  $("t-guide").classList.toggle("news", seen() < NEWS);
+  for (const k of Object.keys(PAGES)) $("t-" + k).setAttribute("aria-pressed", k === now);
+}
+function go(k) { $("page").contentWindow.location.href = PAGES[k](); setTimeout(mark, 60); }
+for (const k of Object.keys(PAGES)) $("t-" + k).onclick = () => { mark(); go(k); };
+$("page").onload = mark;
+const openWork = () => { const at = $("page").contentWindow.location; return at.pathname === "/studio" ? new URLSearchParams(at.search).get("work") || "" : ""; };
+$("t-chat").onclick = () => chat(document.body.classList.contains("no-chat"));
+function chat(on) { document.body.classList.toggle("no-chat", !on); $("t-chat").setAttribute("aria-pressed", on); if (on) $("text").focus(); }
+
+/* ---------- chat ---------- */
+function draw() {
+  busySince = S.busy ? busySince || Date.now() : 0;
+  const slow = S.busy && Date.now() - busySince > 45000, key = JSON.stringify([S.messages, S.busy, slow]);
+  if (key !== drawn) {
+    drawn = key;
+    const log = $("log"), low = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+    if (!S.messages.length) {
+      const box = el("div", "start"); box.append(el("b", "", "What should we change?"), el("p", "", "Say it in your own words. You'll see it happen in the video, and Undo takes it back."));
+      IDEAS.forEach((t) => { const b = el("button", "try", t); b.onclick = () => send(t); box.append(b); });
+      log.replaceChildren(box);
+    } else {
+      log.replaceChildren(...S.messages.flatMap((m) => m.parts.filter((p) => p.text).map((p) => el("div", m.who === "me" ? "me" : p.kind, (p.kind === "did" ? "✓ " : "") + p.text))));
+      if (S.busy) log.append(el("div", "busy", slow ? "Still working. If your Mac asks to use your drive, press Allow" : "Working on it"));
+    }
+    if (low) log.scrollTop = log.scrollHeight;
+    $("go").innerHTML = S.busy ? SQUARE : UP; $("go").setAttribute("aria-label", S.busy ? "Stop" : "Send");
+  }
+  drawAsk();
+}
+function drawAsk() {
+  const a = S.ask, box = $("ask"), key = a ? a.id + a.state : "";
+  if (key === asked) return;
+  asked = key;
+  box.hidden = !a || !["waiting", "saving", "saved", "failed"].includes(a.state);
+  if (box.hidden) return;
+  const title = { waiting: "Save this video?", saving: "Saving your video…", saved: "Your video is saved", failed: "Saving didn't work" }[a.state];
+  const note = { waiting: `${a.name}. ${Math.round(a.seconds)} seconds, full quality. The first version stays.`, saving: `${a.name}. This takes about two minutes.`,
+    saved: a.name, failed: "Your edit is safe. Press Save video to try again." }[a.state];
+  const b = el("b", "", title); b.id = "ask-title"; box.replaceChildren(b, el("span", "", note));
+  if (a.state === "waiting") {
+    chat(true);
+    const row = el("div", ""), yes = el("button", "yes", "Save"), no = el("button", "", "Not yet");
+    const answer = async (v) => { yes.disabled = no.disabled = true; const r = await api("save/answer", { id: a.id, yes: v }); if (!r.ok) say(r.error); look(); };
+    yes.onclick = () => answer(true); no.onclick = () => answer(false); row.append(yes, no); box.append(row);
+  } else if (a.state === "saved") {
+    const row = el("div", ""), see = el("button", "yes", "See it"); see.onclick = () => go("videos"); row.append(see);
+    if (a.url) { const d = el("a", "", "Download"); d.href = a.url; d.download = a.name + ".mp4"; row.append(d); }
+    box.append(row);
+  }
+}
+function say(text) { $("log").append(el("div", "problem", text)); $("log").scrollTop = $("log").scrollHeight; }
+async function look() { const s = await api("chat"); if (s.ok) { S = s; draw(); } }
+async function send(text) {
+  const r = await api("chat/send", { text, work: openWork() });
+  if (!r.ok) return say(r.error);
+  $("text").value = ""; grow(); await look(); $("log").scrollTop = $("log").scrollHeight;
+}
+const grow = () => { const t = $("text"); t.style.height = "40px"; t.style.height = Math.min(140, t.scrollHeight) + "px"; };
+$("text").oninput = grow;
+$("text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!S.busy) $("form").requestSubmit(); } };
+$("form").onsubmit = async (e) => { e.preventDefault(); if (S.busy) { await api("chat/stop", {}); return look(); } if ($("text").value.trim()) send($("text").value); };
+$("fresh").onclick = async () => { const r = await api("chat/new", {}); r.ok ? look() : say(r.error); };
+(async function follow() { await look(); setTimeout(follow, S.busy ? 600 : 1500); })();
+const first = new URLSearchParams(location.search).get("work");
+$("page").src = first ? "/studio?work=" + encodeURIComponent(first) : seen() ? "/studio" : "/guide";  // the first time ever, show what it does
+if (innerWidth < 760) chat(false);
+</script>
+</body>
+</html>

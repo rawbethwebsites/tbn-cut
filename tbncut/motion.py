@@ -291,13 +291,40 @@ def fill_gaps(beats: list[dict], lines: list[dict], keywords: list[str], words: 
     return out
 
 
+def _norm_words(text: str) -> list[str]:
+    return [re.sub(r"[^a-z0-9']", "", w.lower()) for w in text.split() if re.sub(r"[^a-z0-9']", "", w.lower())]
+
+
+def chapters_on(words: list[dict], spec: list[dict], total: float) -> list[dict]:
+    """Template chapters ({"at": "spoken words", "text": "BIG\\nWORD", "kicker": "01 · TAG"}) placed on the
+    finished timeline: each starts just before its words are said and holds until the next one starts.
+    A chapter whose words aren't in the edit is left out (and logged), never guessed."""
+    said = [re.sub(r"[^a-z0-9']", "", w["w"].lower()) for w in words]
+    placed, frm = [], 0
+    for c in spec:
+        key = _norm_words(c["at"])
+        hit = next((i for i in range(frm, len(said) - len(key) + 1) if said[i:i + len(key)] == key), None)
+        if hit is None:
+            print(f"chapters: '{c['at']}' is not said in this edit; skipped", flush=True)
+            continue
+        placed.append({"s": max(0.0, words[hit]["s"] - 0.15), "text": c["text"], "kicker": c.get("kicker", "")})
+        frm = hit + len(key)
+    for a, b in zip(placed, placed[1:] + [None]):
+        a["e"] = round(b["s"] if b else total, 3)
+        a["s"] = round(a["s"], 3)
+    return [c for c in placed if c["e"] - c["s"] >= 0.5]
+
+
 def render(cut: Path, chosen: list[dict], tpl: dict, work: Path, out: Path, broll_pieces: list[Path] | None = None,
            screens: list[Path] | None = None) -> Path:
     from . import broll
     words, lines = timeline(chosen)
-    beats = validate(plan_beats(lines, tpl, work / "beats_raw.json"), lines, tpl, words)
-    beats = fill_gaps(beats, lines, line_keywords(lines, work / "keywords.json"), words, tpl)
     total = sum(p["ce"] - p["cs"] for p in chosen)
+    if tpl.get("motion", {}).get("beats", True):
+        beats = validate(plan_beats(lines, tpl, work / "beats_raw.json"), lines, tpl, words)
+        beats = fill_gaps(beats, lines, line_keywords(lines, work / "keywords.json"), words, tpl)
+    else:  # the template draws its own graphics (chapters) instead of the AI-planned pops
+        beats = []
     beats = broll.place_screens(beats, words, screens or [], work)
     beats = broll.place(beats, total, broll_pieces or [], tpl)
     if tpl.get("style", {}).get("sfx", True):
@@ -314,6 +341,17 @@ def render(cut: Path, chosen: list[dict], tpl: dict, work: Path, out: Path, brol
     props = {"video": "", "fps": 30, "durationInFrames": int(round(total * 30)), "cuts": bounds,
              "words": words, "beats": beats, "lines": spans, "style": {**DEFAULT_STYLE, **tpl.get("style", {})},
              "face": json.loads((work / "face.json").read_text()) if (work / "face.json").exists() else None}
+    if tpl.get("chapters"):  # giant section words (drawn behind the speaker when graphics_behind is on)
+        props["chapters"] = chapters_on(words, tpl["chapters"], total)
+    if tpl.get("endcard"):  # animated brand end card: wipes in over the last half second, then holds
+        ec = tpl["endcard"]
+        start = max(0.0, total - 0.5)
+        props["endcard"] = {"s": round(start, 3), "logo": ec.get("logo", "brand/tbn-logo-cream.png"),
+                            "line": ec.get("line", ""), "url": ec.get("url", ""), "cta": ec.get("cta", "")}
+        props["durationInFrames"] = int(round((start + ec.get("seconds", 3.5)) * 30))
+    if tpl.get("graphics_behind"):  # nothing over the speaker's face: graphics go behind her cutout
+        from . import matte
+        props["person"] = matte.make_person(cut, work / "person.webm").name
     (work / "props.json").write_text(json.dumps(props))
     (work / "render.json").write_text(json.dumps({"cut": str(cut), "out": str(out), "music": _music(tpl, cut, work)}))
     return render_props(work)
@@ -356,6 +394,8 @@ def _music(tpl: dict, cut: Path, work: Path) -> str:
 
 
 # loudnorm alone let peaks through at about +1 dBTP on music-heavy edits; the limiter holds them under the AAC encode.
+# Apple's AAC encoder for songs: ffmpeg's own put an +8 dBTP spike on a limited drum hit in a teaser test.
+AAC = "aac_at" if "aac_at" in subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout else "aac"
 MASTER = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.72:level=disabled"
 
 
@@ -372,6 +412,9 @@ def render_props(work: Path) -> Path:
     dst.unlink(missing_ok=True)
     subprocess.run(["cp", "-c", str(cut), str(dst)], check=True)  # APFS clone: no extra disk
     props["video"] = f"jobs/{job}/cut.mp4"
+    if props.get("person") and not props["person"].startswith("jobs/"):  # the speaker cutout travels with the job
+        subprocess.run(["cp", "-c", str(work / props["person"]), str(pub / props["person"])], check=True)
+        props["person"] = f"jobs/{job}/{props['person']}"
     for sc in props.get("scenes", []):  # explainer background pictures and window media travel with the job
         for key in ("bg", "media"):
             if sc.get(key) and not sc[key].startswith("jobs/"):
@@ -403,6 +446,11 @@ def render_props(work: Path) -> Path:
                "[m][sc]sidechaincompress=threshold=0.04:ratio=10:attack=20:release=400[md];"
                "[v][md]amix=inputs=2:normalize=0:duration=first," + MASTER + "[a]",
                "-map", "0:v", "-map", "[a]", *FINISH_VIDEO, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp_out)]
+    elif meta.get("audio") and Path(meta["audio"]).exists():
+        # music teasers: the song, already levelled to -14 LUFS, goes on untouched (no Remotion audio pass, no
+        # second master: on a song with a quiet verse those two left the 30 s cut near -16 LUFS)
+        cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(out), "-i", meta["audio"], "-map", "0:v", "-map", "1:a",
+               *FINISH_VIDEO, "-c:a", AAC, "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(tmp_out)]
     else:
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(out), *FINISH_VIDEO, "-af", MASTER,
                "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp_out)]
@@ -446,7 +494,8 @@ def apply_text(work: Path, lines: list[str] | None, beats: list[dict] | None, st
                 for t, wt in zip(toks, weights):
                     st = s0 + (e1 - s0) * acc / total
                     acc += wt
-                    ws.append({"w": t, "s": round(st, 3), "e": round(s0 + (e1 - s0) * acc / total, 3)})
+                    ws.append({"w": t, "s": round(st, 3), "e": round(s0 + (e1 - s0) * acc / total, 3),
+                               **({"c": old[0]["c"]} if old[0].get("c") else {})})  # teaser word colours survive a fix
             new_spans.append([len(new_words), len(new_words) + len(ws)])
             new_words += ws
         props["words"], props["lines"] = new_words, new_spans

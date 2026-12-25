@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!-- What TBN Cut does, for someone opening it. When a feature is added: put it under "New" and in its section here,
+     and set NEWS in app.html to the new date so the menu shows a dot. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What TBN Cut does</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root { --desk:#0B1130; --panel:#141E46; --key:#24326B; --key-hover:#2E3C78; --green:#41B06E; --mint:#8DECB4; --cream:#FFF5E0; --muted:#A9B2D6; --yellow:#FFCF3F; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--desk); color:var(--cream); font:500 16px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+main { max-width:980px; margin:0 auto; padding:48px 32px 96px; }
+h1, h2, h3, p { margin:0; }
+h1 { font-size:clamp(36px, 6vw, 64px); line-height:1; font-weight:900; letter-spacing:-.035em; text-wrap:balance; }
+h2 { font-size:clamp(26px, 3.4vw, 36px); line-height:1.08; font-weight:900; letter-spacing:-.025em; text-wrap:balance; }
+h3 { font-size:18px; font-weight:800; line-height:1.25; }
+p, dd { color:#C5CCE8; }
+a, button { font:inherit; color:inherit; } button { border:0; cursor:pointer; }
+:focus-visible { outline:3px solid var(--mint); outline-offset:3px; }
+.back { display:inline-block; margin-bottom:28px; color:var(--mint); font-weight:700; }
+.btn { display:inline-block; background:var(--key); border-radius:14px; padding:14px 20px; font-weight:800; text-decoration:none; }
+.btn:hover { background:var(--key-hover); } .btn.main { background:var(--green); color:var(--desk); } .btn.main:hover { background:var(--mint); }
+.hero { display:grid; grid-template-columns:1fr 250px; gap:48px; align-items:center; }
+.hero p { font-size:19px; margin:20px 0 28px; max-width:34ch; }
+.hero .go { display:flex; flex-wrap:wrap; gap:10px; }
+.shot { position:relative; aspect-ratio:9/16; border-radius:26px; overflow:hidden; background:var(--panel); }
+.shot img { width:100%; height:100%; object-fit:cover; display:block; }
+/* the timeline from the editor, as the page's one drawing */
+.line { display:grid; grid-template-columns:2fr 3fr 1fr 1.6fr 1fr 2.4fr 1.4fr; gap:4px; margin:56px 0 0; } .line i { height:12px; border-radius:4px; background:var(--key); }
+.line i:nth-child(2) { background:var(--green); } .line i:nth-child(5) { background:var(--yellow); }
+section { margin-top:80px; }
+section > p, .ask p { margin-top:10px; max-width:58ch; }
+.new { background:var(--panel); border-radius:26px; padding:34px; margin-top:64px; }
+.new header { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:22px; } .new time { color:var(--mint); font-weight:700; font-size:14px; }
+.new ul { list-style:none; margin:0; padding:0; columns:2; column-gap:40px; }
+.new li { break-inside:avoid; padding:0 0 18px; color:#C5CCE8; font-size:15px; } .new li b { display:block; color:var(--cream); font-size:17px; font-weight:800; }
+.kinds { margin-top:26px; }
+.kinds a { display:grid; grid-template-columns:230px 1fr auto; gap:20px; align-items:baseline; padding:17px 14px; margin:0 -14px; border-radius:14px; text-decoration:none; }
+.kinds a:hover { background:var(--panel); } .kinds span { color:#C5CCE8; } .kinds em { font-style:normal; font-weight:800; color:var(--mint); }
+dl { display:grid; grid-template-columns:1fr 1fr; gap:22px 40px; margin:28px 0 0; }
+dl div { display:grid; grid-template-columns:44px 1fr; column-gap:14px; align-content:start; } dt { font-weight:800; font-size:17px; } dd { margin:0; grid-column:2; font-size:15px; }
+dl svg { grid-row:1 / 3; width:44px; height:44px; padding:10px; border-radius:12px; background:var(--key); fill:none; stroke:var(--mint); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.looks { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-top:32px; } .looks img { width:100%; aspect-ratio:9/13; object-fit:cover; object-position:50% 25%; border-radius:14px; display:block; margin-bottom:7px; } .looks span { font-size:14px; font-weight:700; }
+.ask { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:start; }
+.says { display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+.says button { background:var(--cream); color:var(--panel); border-radius:18px 18px 5px 18px; padding:12px 16px; font-weight:700; text-align:left; } .says button:hover { background:var(--mint); }
+.says small { color:var(--muted); font-size:14px; }
+.not { border-top:2px solid var(--key); padding-top:36px; } .not ul { margin:18px 0 0; padding-left:20px; color:#C5CCE8; } .not li { margin-bottom:8px; }
+kbd { font:700 14px Inter, sans-serif; background:var(--key); border-radius:7px; padding:3px 9px; } .keys { display:flex; flex-wrap:wrap; gap:12px 28px; margin-top:28px; color:#C5CCE8; font-size:15px; }
+[hidden] { display:none !important; } .in-app .back { display:none; }
+@media (max-width:760px) { main { padding:32px 20px 64px; } .hero, .ask, dl { grid-template-columns:1fr; gap:26px; } .shot { max-width:200px; } .new { padding:24px 20px; } .new ul { columns:1; }
+  .kinds a { grid-template-columns:1fr auto; gap:2px 12px; } .kinds span { grid-column:1; } .kinds em { grid-row:1; grid-column:2; } .looks { grid-template-columns:repeat(3, 1fr); } .says { align-items:flex-start; } section { margin-top:60px; } }
+</style>
+</head>
+<body>
+<script>if (window.top !== window) document.documentElement.classList.add("in-app");</script>
+<main>
+  <a class="back" href="/">Back to TBN Cut</a>
+  <div class="hero">
+    <div><h1>Your clips and your song, cut into a finished video</h1>
+      <p>TBN Cut makes the first edit. Then you change what you like with big buttons, or just tell Claude.</p>
+      <div class="go"><a class="btn main" href="/#new">Make a video</a><a class="btn" href="/studio">Edit a teaser</a></div></div>
+    <div class="shot" id="shot" hidden><img alt="A video made with TBN Cut"></div>
+  </div>
+  <div class="line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="new"><header><h2>New in TBN Cut</h2><time datetime="2026-12-24">24 December 2026</time></header>
+    <ul>
+      <li><b>A Mac app</b>Everything in one window, with its own icon.</li>
+      <li><b>Ask Claude</b>Type a change in your own words and watch it happen.</li>
+      <li><b>Asks before saving</b>Claude can't save a video. Only your click does.</li>
+      <li><b>Transitions</b>Whip pan, zoom, light leak and glitch.</li>
+      <li><b>Looks</b>Colours for the whole video, with shots from different days matched to each other.</li>
+      <li><b>Change the words</b>Fix, add or remove lyrics on screen.</li>
+      <li><b>Live view</b>See every edit as it's made, even when Claude does it from another window.</li>
+      <li><b>A new My videos</b>Big covers, and every video you've finished.</li>
+    </ul></div>
+
+  <section><h2>Make a video</h2><p>Pick what you're making, choose your clips and press one button.</p>
+    <div class="kinds">
+      <a href="/?kind=teaser#new"><h3>Song teaser</h3><span>Clips and a song, cut on the beat with lyrics on screen. You get 15 and 30 seconds.</span><em>Try it</em></a>
+      <a href="/?kind=edit#new"><h3>Edit my clips</h3><span>Talking to camera. Pauses go, captions, graphics and sound come in.</span><em>Try it</em></a>
+      <a href="/?kind=shorts#new"><h3>Long video to shorts</h3><span>One long talk becomes up to 4 shorts.</span><em>Try it</em></a>
+      <a href="/?kind=workout#new"><h3>Workout</h3><span>Gym clips cut to the beat, best reps only.</span><em>Try it</em></a>
+      <a href="/?kind=explainer#new"><h3>Explainer</h3><span>Your voice over charts and big statements.</span><em>Try it</em></a>
+      <a href="/?kind=script#new"><h3>From a script</h3><span>Type it and it's voiced and animated. Needs a voice program running on this Mac.</span><em>Try it</em></a>
+    </div></section>
+
+  <section><h2>Change a song teaser</h2><p>Tap a shot in the timeline, then press a button. The first version is always kept.</p>
+    <dl>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg><dt>Swap</dt><dd>Puts a different shot there. Press again for another.</dd></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><dt>Longer</dt><dd>Stays on the shot one more beat.</dd></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><dt>Remove</dt><dd>Takes it out. The shot beside it fills the gap.</dd></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7v14H3zM21 5h-7v14h7zM8 12h8M13 9l3 3-3 3"/></svg><dt>Transition</dt><dd>How the video moves into the shot. Best on the big hits.</dd></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6"/></svg><dt>Words</dt><dd>Change, add or remove the lyrics on screen.</dd></div>
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/></svg><dt>Undo</dt><dd>Goes back one change at a time, up to 100.</dd></div>
+    </dl>
+    <div class="looks" id="looks" hidden></div>
+    <div class="keys"><span><kbd>Space</kbd> play or pause</span><span><kbd>←</kbd> <kbd>→</kbd> next shot</span><span><kbd>⌘ Z</kbd> undo</span></div></section>
+
+  <section class="ask"><div><h2>Or just tell Claude</h2><p>Open a teaser and type what you want. Claude presses the same buttons you have, so Undo works on everything. It uses the Claude account on this Mac, and it gets your messages, the words and descriptions of the shots, never the videos.</p></div>
+    <div class="says"><button>Make the biggest beat hit harder</button><button>Make it look like night</button><button>Swap the last shot</button><button>Take out the first line of words</button><small id="hint">Tap one to try it. You press send.</small></div></section>
+
+  <section><h2>Watch, download and post</h2><p>My videos keeps every finished video. Tap a cover to play it big, download it, make wide, square and 4:5 sizes, or get draft captions for posting.</p>
+    <p style="margin-top:20px"><a class="btn" href="/#videos">Open My videos</a></p></section>
+
+  <section class="not"><h2>What it can't do yet</h2>
+    <ul><li>Let you or Claude choose an exact clip. Swap picks one for you.</li><li>Change a teaser's song or length once it's made.</li>
+      <li>Use the shot, transition and look buttons on talking videos. Many of those have Fix text in My videos.</li>
+      <li>Post for you. Download the video and post it yourself.</li></ul></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id), get = async (p) => (await fetch(p)).json();
+const app = window.top !== window && typeof window.parent.go === "function" ? window.parent : null;
+document.querySelectorAll(".says button").forEach((b) => b.onclick = () => {
+  if (!app) { location.href = "/app"; return; }
+  app.go("edit"); app.chat(true);
+  const t = app.document.getElementById("text"); t.value = b.textContent; t.dispatchEvent(new Event("input")); t.focus();
+});
+if (!app) $("hint").textContent = "Tap one to open the app with Claude.";
+/* pictures from this Mac's own videos; without any, the page works without them */
+get("/api/videos").then((all) => { const v = all.find((x) => x.studio) || all[0]; if (v) { $("shot").querySelector("img").src = v.cover; $("shot").hidden = false; } }).catch(() => {});
+get("/api/studio/teasers").then(async (r) => {
+  const t = (r.teasers || []).find((x) => x.edited); if (!t) return;
+  const p = await get("/api/studio/open?work=" + encodeURIComponent(t.work)); if (!p.ok) return;
+  $("looks").replaceChildren(...p.looks.map((k) => { const d = document.createElement("div"), i = new Image(), s = document.createElement("span"); i.src = k.thumb; i.alt = ""; s.textContent = k.name; d.append(i, s); return d; }));
+  $("looks").hidden = false;
+}).catch(() => {});
+</script>
+</body>
+</html>
